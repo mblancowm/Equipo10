@@ -102,10 +102,45 @@ export const futureRoleReviewSchema = z
 export const roleApplicationWithCandidateProfileSchema =
   roleApplicationSchema.safeExtend({
     candidateProfile: candidateProfileSchema,
+    reuseReview: futureRoleReviewSchema.nullable(),
+    reuseReviewEligible: z.boolean(),
   })
+
+export const candidateProfileApplicationSchema = roleApplicationSchema.safeExtend({
+  reuseReview: futureRoleReviewSchema.nullable(),
+  reuseReviewEligible: z.boolean(),
+})
+
+export const candidateProfileDetailSchema = candidateProfileSchema.extend({
+  applications: z.array(candidateProfileApplicationSchema),
+})
+
+export const futureRoleReviewWithContextSchema =
+  futureRoleReviewSchema.safeExtend({
+  candidateProfile: candidateProfileSchema,
+  triggeringApplication: roleApplicationSchema,
+  currentlyEligible: z.boolean(),
+  })
+
+export const roleOptionSchema = z.object({
+  role: nonEmptyStringSchema,
+  department: nonEmptyStringSchema,
+})
+
+export const roleOptionsSchema = z.object({
+  roles: z.array(roleOptionSchema),
+  departments: z.array(nonEmptyStringSchema),
+  stages: z.array(stageSchema),
+  outcomes: z.array(outcomeSchema),
+  reuseReviewStatuses: z.array(reuseReviewStatusSchema),
+})
 
 export const candidateProfileParamsSchema = z.object({
   candidateId: nonEmptyStringSchema,
+})
+
+export const candidateProfilesQuerySchema = z.object({
+  q: nonEmptyStringSchema.optional(),
 })
 
 export const roleApplicationsQuerySchema = z.object({
@@ -113,6 +148,12 @@ export const roleApplicationsQuerySchema = z.object({
   department: nonEmptyStringSchema.optional(),
   stage: stageSchema.optional(),
   outcome: outcomeSchema.optional(),
+  q: nonEmptyStringSchema.optional(),
+})
+
+export const reuseReviewsQuerySchema = z.object({
+  status: reuseReviewStatusSchema.optional(),
+  candidateId: nonEmptyStringSchema.optional(),
 })
 
 export const createRoleApplicationRequestSchema = z.object({
@@ -144,10 +185,15 @@ export const updateFutureRoleReviewParamsSchema = z.object({
 
 export const updateFutureRoleReviewRequestSchema = z.object({
   status: z.enum(['Approved', 'Not approved']),
+  reviewerId: nonEmptyStringSchema,
 })
 
 export const candidateProfileResponseSchema = z.object({
-  data: candidateProfileSchema,
+  data: candidateProfileDetailSchema,
+})
+
+export const candidateProfilesResponseSchema = z.object({
+  data: z.array(candidateProfileDetailSchema),
 })
 
 export const roleApplicationsResponseSchema = z.object({
@@ -155,16 +201,29 @@ export const roleApplicationsResponseSchema = z.object({
 })
 
 export const roleApplicationResponseSchema = z.object({
-  data: roleApplicationSchema,
+  data: roleApplicationWithCandidateProfileSchema,
+})
+
+export const futureRoleReviewsResponseSchema = z.object({
+  data: z.array(futureRoleReviewWithContextSchema),
+})
+
+export const roleOptionsResponseSchema = z.object({
+  data: roleOptionsSchema,
 })
 
 export const futureRoleReviewResponseSchema = z.object({
-  data: futureRoleReviewSchema,
+  data: futureRoleReviewWithContextSchema,
 })
 
 export const apiErrorSchema = z.object({
   error: z.object({
-    code: z.enum(['VALIDATION_ERROR', 'NOT_FOUND', 'INTERNAL_ERROR']),
+    code: z.enum([
+      'VALIDATION_ERROR',
+      'NOT_FOUND',
+      'CONFLICT',
+      'INTERNAL_ERROR',
+    ]),
     message: nonEmptyStringSchema,
     issues: z
       .array(
@@ -188,10 +247,21 @@ export type FutureRoleReview = z.infer<typeof futureRoleReviewSchema>
 export type RoleApplicationWithCandidateProfile = z.infer<
   typeof roleApplicationWithCandidateProfileSchema
 >
+export type CandidateProfileDetail = z.infer<
+  typeof candidateProfileDetailSchema
+>
+export type FutureRoleReviewWithContext = z.infer<
+  typeof futureRoleReviewWithContextSchema
+>
+export type RoleOptions = z.infer<typeof roleOptionsSchema>
 export type CandidateProfileParams = z.infer<
   typeof candidateProfileParamsSchema
 >
+export type CandidateProfilesQuery = z.infer<
+  typeof candidateProfilesQuerySchema
+>
 export type RoleApplicationsQuery = z.infer<typeof roleApplicationsQuerySchema>
+export type ReuseReviewsQuery = z.infer<typeof reuseReviewsQuerySchema>
 export type CreateRoleApplicationRequest = z.infer<
   typeof createRoleApplicationRequestSchema
 >
@@ -213,6 +283,9 @@ export type UpdateFutureRoleReviewRequest = z.infer<
 export type CandidateProfileResponse = z.infer<
   typeof candidateProfileResponseSchema
 >
+export type CandidateProfilesResponse = z.infer<
+  typeof candidateProfilesResponseSchema
+>
 export type RoleApplicationsResponse = z.infer<
   typeof roleApplicationsResponseSchema
 >
@@ -222,4 +295,8 @@ export type RoleApplicationResponse = z.infer<
 export type FutureRoleReviewResponse = z.infer<
   typeof futureRoleReviewResponseSchema
 >
+export type FutureRoleReviewsResponse = z.infer<
+  typeof futureRoleReviewsResponseSchema
+>
+export type RoleOptionsResponse = z.infer<typeof roleOptionsResponseSchema>
 export type ApiError = z.infer<typeof apiErrorSchema>
