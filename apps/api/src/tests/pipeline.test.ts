@@ -41,8 +41,11 @@ test('loads the migrated synthetic profiles and rejects invalid requests', async
   const response = await call('/candidate-profiles')
   expect(response.status).toBe(200)
   const profiles = candidateProfilesResponseSchema.parse(response.body).data
-  expect(profiles).toHaveLength(15)
+  expect(profiles).toHaveLength(16)
   expect(profiles.find((profile) => profile.candidateId === 'candidate-sample-015')?.applications).toEqual([])
+  expect(profiles.find((profile) => profile.candidateId === 'candidate-sample-016')?.displayName).toBe('Javier G')
+  const search = await call('/candidate-profiles?q=Javier')
+  expect(candidateProfilesResponseSchema.parse(search.body).data.map((profile) => profile.candidateId)).toEqual(['candidate-sample-016'])
   expect((await call('/role-applications/application-sample-001', 'PATCH', { stage: 'Unknown stage' })).status).toBe(400)
   expect((await call('/candidate-profiles/candidate-sample-001/reuse-reviews', 'POST', { triggeringApplicationId: 'application-sample-001' })).status).toBe(409)
 })

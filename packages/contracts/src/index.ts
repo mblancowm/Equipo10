@@ -29,6 +29,7 @@ export const healthResponseSchema = z.object({
 
 export const candidateProfileSchema = z.object({
   candidateId: nonEmptyStringSchema,
+  displayName: nonEmptyStringSchema.optional(),
   sourceChannel: nonEmptyStringSchema,
   skills: z.array(nonEmptyStringSchema).optional(),
 })

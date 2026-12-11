@@ -3,6 +3,11 @@
   "notice": "Every record is fabricated. Stage and outcome values use the working MVP vocabulary. Skills are descriptive and unscored. Future-role reviews are human decisions; this fixture does not implement authentication or retention policy.",
   "candidateProfiles": [
     {
+      "candidateId": "candidate-sample-016",
+      "displayName": "Javier G",
+      "sourceChannel": "Synthetic training"
+    },
+    {
       "candidateId": "candidate-sample-001",
       "sourceChannel": "Referral",
       "skills": [
