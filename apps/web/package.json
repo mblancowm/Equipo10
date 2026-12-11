@@ -12,12 +12,13 @@
     "@equipo10/contracts": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vike": "^0.4.268",
+    "vike": "^0.5.0",
     "vike-react": "^0.6.31"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "vite": "^8.3.7"
   }

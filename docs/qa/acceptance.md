@@ -51,7 +51,6 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 
 ## Deferred integration verification
 
-- Add operation tests for migration/seed, validation, eligibility, and review updates with the first API implementation.
-- Add a QA test plan mapping these criteria to commands and manual procedures.
-- Record actual commands and results in the implementing PR. No API CRUD operations are implemented yet.
+- Operation and frontend integration tests cover migration/seed, validation, eligibility, application changes, review updates, and reloading saved data. See `docs/qa/frontend-test-plan.md` for commands and manual procedures.
+- Record actual commands and results in the implementing PR. The training API supports create, read, and update operations; it does not implement delete operations.
 - Do not use real candidate data until the HR policy owner approves SSO, retention, consent, and cross-department sharing.

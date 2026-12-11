@@ -2,33 +2,46 @@
 
 ## Status
 
-The API currently implements only GET /api/health. Candidate operations below are proposed. Shared Zod schemas in packages/contracts define the working stage, outcome, application, stage-history, and review fields used by the synthetic seed.
+The local training API reads and writes the existing SQLite tables for source-owned candidate profiles, role applications, stage history, and future-role reviews. It exposes no candidate-profile create, edit, or delete operation. The React frontend reads and writes application and review data through these API routes.
 
-## Working payloads
+The API currently has no authentication or SSO. Use synthetic records only. Before real candidate data is used, HR and security owners must review identity, access, reviewer attribution, retention, consent, and cross-department sharing.
 
-CandidateProfile has candidateId, sourceChannel, and optional unscored skills.
+To create the local database and load synthetic records before using these endpoints, run `bun run --filter @equipo10/api db:setup` from the repository root.
 
-RoleApplication has applicationId, candidateId, role, department, stage, stageHistory, outcome, and updatedAt. Each stageHistory event contains a valid stage and reachedAt timestamp. Outcomes are Selected, Not selected, Withdrawn, or null.
+## Operations
 
-FutureRoleReview has reviewId, candidateId, triggeringApplicationId, status, reviewerId, and reviewedAt. Pending requires a null reviewer and timestamp. Approved and Not approved require both.
+All successful responses use `{ "data": ... }`; errors use `{ "error": { "code", "message", "issues?" } }`.
 
-## Proposed operations
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/health` | Health check. |
+| `GET /api/role-options` | Return distinct role/department pairs already present in applications, plus working stage, outcome, and review-status values. There is no independent role catalog. |
+| `GET /api/candidate-profiles?q=` | List source-owned profiles with every linked application, stage history, and review state. `q` matches candidate ID, source channel, skills, and linked role/department. |
+| `GET /api/candidate-profiles/{candidateId}` | Return one read-only profile with its application and review history. |
+| `GET /api/role-applications?role=&department=&stage=&outcome=&q=` | List applications with linked profile, stage history, current review, and review eligibility. Filters are exact matches; `q` searches application/profile fields. |
+| `GET /api/role-applications/{applicationId}` | Return one application with linked profile and review information. |
+| `POST /api/role-applications` | Create a separate application from `{ candidateId, role, department }`, initially at `Added to role`. If an existing application currently meets the future-review conditions, an Approved review is required first. |
+| `PATCH /api/role-applications/{applicationId}` | Update `stage`, `outcome`, or both. A changed stage appends a timestamped event; outcome stays separate from stage history. Use `outcome: null` to clear it. |
+| `GET /api/reuse-reviews?status=&candidateId=` | List reviews with the profile, triggering application, and current eligibility. |
+| `POST /api/candidate-profiles/{candidateId}/reuse-reviews` | Request a Pending review for `{ triggeringApplicationId }` only when the same candidate's application reached Screening passed and Final interview and has outcome Not selected. One review is allowed per triggering application. |
+| `PATCH /api/reuse-reviews/{reviewId}` | Decide a Pending review with `{ status, reviewerId }`, where status is Approved or Not approved. The triggering application must still meet the review conditions. |
 
-- GET /api/candidate-profiles/{candidateId}: return an existing source profile read-only.
-- GET /api/role-applications?role=&department=&stage=&outcome=: list applications with optional exact-match filters and linked read-only profile.
-- POST /api/role-applications: accept candidateId, role, and department; create a separate application at Added to role with a first stage-history event and null outcome.
-- PATCH /api/role-applications/{applicationId}: accept a stage, an outcome, or both. A stage change appends an event; an outcome change remains separate.
-- POST /api/candidate-profiles/{candidateId}/reuse-reviews: accept triggeringApplicationId and create a Pending review only if that application's history includes Screening passed and Final interview and its outcome is Not selected.
-- PATCH /api/reuse-reviews/{reviewId}: accept Approved or Not approved. In a real authenticated service, reviewerId comes from the HR SSO identity and is not accepted from the client.
+## Response details
 
-After an Approved review, HR may create a new role application in the same or another department. The prior application and review remain unchanged.
+- A candidate profile contains `candidateId`, `sourceChannel`, and optional unscored `skills`. The current database does not store a candidate name, so the API does not invent or return one.
+- Application records include `applicationId`, `candidateId`, `role`, `department`, `stage`, chronological `stageHistory`, nullable `outcome`, and `updatedAt`.
+- Application list/detail responses also include `candidateProfile`, nullable `reuseReview`, and `reuseReviewEligible`.
+- Profile responses include all linked applications and their review state.
+- Review responses include `candidateProfile`, `triggeringApplication`, and `currentlyEligible` so the UI can explain whether the original conditions still hold.
+- Role options are derived from existing applications. Adding or editing a role catalog is outside this API because no role table or approved role-management workflow exists.
+- Reviewer ID is caller-supplied for this unauthenticated local training API. It is not verified identity and must be replaced with an authenticated HR identity before production use.
 
 ## Validation and errors
 
-- Validate requests and responses against packages/contracts.
-- Return 400 VALIDATION_ERROR for invalid data, 404 NOT_FOUND for missing records, and 500 INTERNAL_ERROR for unexpected failures.
-- The database seed additionally checks that every fixture review refers to a same-candidate application that passed screening, reached Final interview, and ended Not selected.
+- Validate request input and response data with the shared Zod schemas in `packages/contracts`.
+- `400 VALIDATION_ERROR`: invalid query, path, or JSON payload; response includes issue paths and messages.
+- `404 NOT_FOUND`: requested profile, application, or review does not exist (or the triggering application does not belong to the profile in the path).
+- `409 CONFLICT`: a review/application workflow condition is not met, or a review has already been requested/decided.
+- `500 INTERNAL_ERROR`: unexpected persistence or response failure.
 
-## Not implemented
-
-No candidate CRUD, role CRUD, authentication, SSO mapping, API database routes, source-system integration, or production access controls are implemented. The SQLite migration/seed is local training infrastructure only. Do not use real candidate data.
+Working stages are Added to role, Initial screening, Screening passed, Interview, Final interview, and Decision. Outcomes are Selected, Not selected, Withdrawn, or null. No scoring, ranking, matching, recommendation, source-system integration, team administration, or SSO behavior is implemented.

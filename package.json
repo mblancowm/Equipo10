@@ -9,6 +9,7 @@
     "dev": "bun run --parallel --filter @equipo10/api --filter @equipo10/web dev",
     "dev:api": "bun run --filter @equipo10/api dev",
     "dev:web": "bun run --filter @equipo10/web dev",
+    "test": "bun test --isolate apps/api/src/tests apps/web/tests",
     "typecheck": "bun run --sequential --filter '@equipo10/*' typecheck"
   }
 }

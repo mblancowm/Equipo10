@@ -25,12 +25,10 @@ The working stages are Added to role, Initial screening, Screening passed, Inter
 
 ## Current technical point
 
-The current main branch contains SQLite and Drizzle persistence for synthetic candidate profiles and applications. This proposed change adds department, stage history, and FutureRoleReview records in a follow-up migration and seed. Candidate API operations and the database-connected UI are still not implemented.
+The local implementation contains SQLite and Drizzle persistence, a synthetic fixture, candidate pipeline API operations, and a connected frontend for the three working HR screens. The API's reviewer ID is supplied by the caller and is not authenticated.
 
 ## Next implementation sequence
 
-1. Review the data migration, model, contracts, and updated fixture together.
-2. Add operation tests for schema setup, seed eligibility, and review integrity with the first API implementation.
-3. Implement one API operation and link it to acceptance criteria.
-4. Connect one frontend flow, using a clearly labeled fixture only if the API is not ready.
-5. Record commands/results in reviewed PRs; keep integration work small and ready for the next milestone.
+1. Review the connected frontend against `docs/qa/acceptance.md` and `docs/backlog/frontend-sqlite-integration.md`.
+2. Run the automated and manual checks in `docs/qa/frontend-test-plan.md`; record commands and results in the PR.
+3. Before any real-data integration, resolve the HR and security decisions in the boundaries above, including authenticated reviewer attribution.
