@@ -1,6 +1,6 @@
 # Screen Flow
 
-This is the working training-MVP flow. The repository's React demo and local HTML prototype are not yet connected to the API or SQLite.
+This is the working training-MVP flow. The React frontend connects to the local API and SQLite. The standalone HTML prototype remains an in-memory example.
 
 ## HR journey
 
@@ -22,4 +22,4 @@ Track every application with a Final interview event. Reuse review requires Scre
 
 ## Access and prototype limits
 
-The intended user is HR/recruiting with company SSO. SSO, API routes, database-backed UI, and production retention/access policy are not implemented. Admin and hiring-manager screens are out of scope. The current browser prototype uses synthetic in-memory data only.
+The intended user is HR/recruiting with company SSO. SSO, source-system integration, and production retention/access policy are not implemented. The local API accepts an unverified training reviewer ID; it does not identify an authenticated user. Admin and hiring-manager screens are out of scope. The local database uses fabricated data only.

@@ -2,7 +2,7 @@
 
 ## Status
 
-The local training API reads and writes the existing SQLite tables for source-owned candidate profiles, role applications, stage history, and future-role reviews. It exposes no candidate-profile create, edit, or delete operation. The frontend is not connected by this change.
+The local training API reads and writes the existing SQLite tables for source-owned candidate profiles, role applications, stage history, and future-role reviews. It exposes no candidate-profile create, edit, or delete operation. The React frontend reads and writes application and review data through these API routes.
 
 The API currently has no authentication or SSO. Use synthetic records only. Before real candidate data is used, HR and security owners must review identity, access, reviewer attribution, retention, consent, and cross-department sharing.
 

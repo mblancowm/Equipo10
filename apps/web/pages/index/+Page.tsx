@@ -1,566 +1,213 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import type {
+  CandidateProfileDetail,
+  FutureRoleReviewWithContext,
+  RoleApplicationWithCandidateProfile,
+  RoleOptions,
+  Stage,
+  Outcome,
+} from '@equipo10/contracts'
+import {
+  createApplication,
+  decideReview,
+  loadPipeline,
+  requestReview,
+  updateApplication,
+  type PipelineData,
+} from '../../src/api'
 import '../../src/index.css'
 
-type View = 'pipeline' | 'repository' | 'candidates' | 'talent' | 'admin'
-type PreviewMode = 'recruiter' | 'manager' | 'admin'
+type View = 'pipeline' | 'profiles' | 'reviews'
+type RoleChoice = { role: string; department: string }
+type Notice = { kind: 'success' | 'error'; message: string }
 
-type Candidate = {
+const views: { id: View; label: string; icon: string; subtitle: string }[] = [
+  { id: 'pipeline', label: 'Role pipeline', icon: '▦', subtitle: 'Track progress and outcomes for each role application.' },
+  { id: 'profiles', label: 'Source profiles', icon: '◎', subtitle: 'Find a source profile and create a separate role application.' },
+  { id: 'reviews', label: 'Reuse review', icon: '⌕', subtitle: 'Record an HR decision for future consideration.' },
+]
+
+function formatDate(value: string | null) {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+function Skills({ skills }: { skills?: string[] }) {
+  return skills?.length
+    ? <div className="skill-list">{skills.map((skill, index) => <span className="skill" key={`${skill}-${index}`}>{skill}</span>)}</div>
+    : <span className="muted">Not provided</span>
+}
+
+function ProfileIdentity({ candidateId, source }: { candidateId: string; source: string }) {
+  return <div className="person-cell"><span className="avatar" aria-hidden="true">◎</span><div><div className="person-name">{candidateId}</div><div className="person-sub">{source}</div></div></div>
+}
+
+function History({ events }: { events: RoleApplicationWithCandidateProfile['stageHistory'] }) {
+  return <details className="history-details"><summary>View stage history ({events.length})</summary><ol>{events.map((event, index) => <li key={`${event.reachedAt}-${index}`}>{event.stage} <span className="muted">· {formatDate(event.reachedAt)}</span></li>)}</ol></details>
+}
+
+function Empty({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="empty"><strong>{title}</strong>{children}</div>
+}
+
+function RolePicker({ id, options, value, onChange, disabled }: {
   id: string
-  name: string
-  email: string
-  source: string
-  skills: string[]
-  summary: string
-  resume?: string
+  options: RoleOptions['roles']
+  value: RoleChoice
+  onChange: (value: RoleChoice) => void
+  disabled: boolean
+}) {
+  const [custom, setCustom] = useState(options.length === 0)
+  const selected = options.findIndex((option) => option.role === value.role && option.department === value.department)
+  return <div className="role-picker">
+    <label htmlFor={`${id}-select`}>Role and department</label>
+    <select id={`${id}-select`} className="select" disabled={disabled} value={custom ? 'custom' : selected < 0 ? '' : String(selected)} onChange={(event) => {
+      if (event.target.value === 'custom') {
+        setCustom(true)
+        onChange({ role: '', department: '' })
+      } else {
+        setCustom(false)
+        const option = options[Number(event.target.value)]
+        onChange(option ?? { role: '', department: '' })
+      }
+    }}>
+      <option value="" disabled>Choose a role</option>
+      {options.map((option, index) => <option value={index} key={`${option.role}-${option.department}`}>{option.role} · {option.department}</option>)}
+      <option value="custom">Enter another role and department</option>
+    </select>
+    {custom && <div className="custom-role"><label htmlFor={`${id}-role`}>Role<input id={`${id}-role`} className="field" value={value.role} disabled={disabled} onChange={(event) => onChange({ ...value, role: event.target.value })} /></label><label htmlFor={`${id}-department`}>Department<input id={`${id}-department`} className="field" value={value.department} disabled={disabled} onChange={(event) => onChange({ ...value, department: event.target.value })} /></label></div>}
+  </div>
 }
 
-type Application = {
-  id: string
-  sourceId: string
-  role: string
-  stage: string
-  outcome: string
-  updated: string
+function ReviewBadge({ status, eligible }: { status: string; eligible?: boolean }) {
+  const color = status === 'Approved' || status === 'HR approved' ? 'green' : status === 'Not approved' ? 'red' : status === 'Pending' || status === 'Review required' ? 'amber' : 'gray'
+  return <span className={`pill ${color}`}>{status}{eligible === false ? ' · no longer eligible' : ''}</span>
 }
 
-type TeamMember = { name: string; email: string; role: string; status: string }
-
-const stages = ['Added to role', 'Screening', 'Interview', 'Decision']
-const outcomes = ['Selected', 'Not selected']
-const initialRoles = ['Data Analyst', 'Analytics Consultant', 'Data Engineer']
-const initialSkills = [
-  'SQL',
-  'Python',
-  'Power BI',
-  'Databricks',
-  'AWS',
-  'Data modeling',
-  'Excel',
-  'Stakeholder skills',
-]
-
-const initialRepository: Candidate[] = [
-  {
-    id: 'SRC-1042',
-    name: 'Elena Mora',
-    email: 'elena.mora@example.test',
-    source: 'Referral',
-    skills: ['SQL · strong', 'Python · working', 'Power BI · strong'],
-    summary: 'Synthetic profile for the front-end concept.',
-  },
-  {
-    id: 'SRC-1088',
-    name: 'Andres Solano',
-    email: 'andres.solano@example.test',
-    source: 'Talent pool',
-    skills: ['Python · strong', 'Databricks · working', 'SQL · strong'],
-    summary: 'Synthetic profile for the front-end concept.',
-  },
-  {
-    id: 'SRC-1125',
-    name: 'Lucia Campos',
-    email: 'lucia.campos@example.test',
-    source: 'Referral',
-    skills: ['Stakeholder skills · strong', 'Power BI · strong', 'SQL · working'],
-    summary: 'Synthetic profile for the front-end concept.',
-  },
-  {
-    id: 'SRC-1181',
-    name: 'Diego Vargas',
-    email: 'diego.vargas@example.test',
-    source: 'Recruiting',
-    skills: ['AWS · working', 'Python · strong', 'Data modeling · strong'],
-    summary: 'Synthetic profile for the front-end concept.',
-  },
-  {
-    id: 'SRC-1210',
-    name: 'Sofia Rojas',
-    email: 'sofia.rojas@example.test',
-    source: 'Referral',
-    skills: ['Business case · strong', 'Excel · strong', 'SQL · working'],
-    summary: 'Synthetic profile for the front-end concept.',
-  },
-]
-
-const initialApplications: Application[] = [
-  { id: 'APP-301', sourceId: 'SRC-1042', role: 'Data Analyst', stage: 'Interview', outcome: '', updated: 'Today' },
-  { id: 'APP-302', sourceId: 'SRC-1088', role: 'Data Engineer', stage: 'Screening', outcome: '', updated: 'Today' },
-  { id: 'APP-303', sourceId: 'SRC-1125', role: 'Analytics Consultant', stage: 'Decision', outcome: 'Selected', updated: 'Yesterday' },
-  { id: 'APP-304', sourceId: 'SRC-1210', role: 'Data Analyst', stage: 'Added to role', outcome: '', updated: 'Yesterday' },
-]
-
-const initialTeam: TeamMember[] = [
-  { name: 'Maya Chen', email: 'maya.chen@example.test', role: 'Recruiter', status: 'Demo active' },
-  { name: 'Jordan Lee', email: 'jordan.lee@example.test', role: 'Hiring manager', status: 'Demo active' },
-]
-
-const viewDetails: Record<View, { title: string; subtitle: string; icon: string }> = {
-  pipeline: { title: 'Role pipeline', subtitle: 'Track role applications from an existing candidate repository.', icon: '▦' },
-  repository: { title: 'Candidate repository', subtitle: 'Read existing source profiles and link candidates to roles.', icon: '◎' },
-  candidates: { title: 'Candidates', subtitle: 'Create and maintain recruiter-sourced candidate profiles.', icon: '＋' },
-  talent: { title: 'Reusable pool', subtitle: 'Review potential candidates for future openings.', icon: '⌕' },
-  admin: { title: 'Administration', subtitle: 'Manage demo skills, roles, and team access.', icon: '⚙' },
+function ReviewCard({ review, options, busy, onDecision, onCreate }: {
+  review: FutureRoleReviewWithContext
+  options: RoleOptions['roles']
+  busy: boolean
+  onDecision: (reviewId: string, status: 'Approved' | 'Not approved', reviewerId: string) => void
+  onCreate: (candidateId: string, choice: RoleChoice) => void
+}) {
+  const [reviewer, setReviewer] = useState('')
+  const [role, setRole] = useState<RoleChoice>({ role: '', department: '' })
+  const app = review.triggeringApplication
+  return <article className="card">
+    <div className="card-head"><div><h3>{review.candidateProfile.candidateId}</h3><p className="person-sub">{review.candidateProfile.sourceChannel}</p></div><ReviewBadge status={review.status} eligible={review.currentlyEligible} /></div>
+    <div className="detail-list"><div className="detail-row"><span className="detail-label">Qualifying application</span><span className="detail-value">{app.role} · {app.department}</span></div><div className="detail-row"><span className="detail-label">Outcome</span><span className="detail-value">{app.outcome ?? '—'}</span></div></div>
+    <History events={app.stageHistory} />
+    {review.status === 'Pending' && review.currentlyEligible && <div className="decision-form"><label htmlFor={`reviewer-${review.reviewId}`}>Training reviewer ID <span className="muted">(not verified)</span></label><input id={`reviewer-${review.reviewId}`} className="field" value={reviewer} disabled={busy} onChange={(event) => setReviewer(event.target.value)} placeholder="Enter reviewer ID" autoComplete="off" /><div className="card-actions"><button className="btn success" type="button" disabled={busy || !reviewer.trim()} onClick={() => onDecision(review.reviewId, 'Approved', reviewer.trim())}>Approve future consideration</button><button className="btn danger" type="button" disabled={busy || !reviewer.trim()} onClick={() => onDecision(review.reviewId, 'Not approved', reviewer.trim())}>Do not approve</button></div></div>}
+    {review.status === 'Pending' && !review.currentlyEligible && <div className="notice amber">This application no longer meets the review conditions. The pending review is retained.</div>}
+    {review.status !== 'Pending' && <div className="detail-list"><div className="detail-row"><span className="detail-label">Reviewed by</span><span className="detail-value">{review.reviewerId}</span></div><div className="detail-row"><span className="detail-label">Review date</span><span className="detail-value">{formatDate(review.reviewedAt)}</span></div></div>}
+    {review.status === 'Approved' && review.currentlyEligible && <div className="future-role"><p className="muted">Create a separate application for a future role. Previous history stays in place.</p><RolePicker id={`future-${review.reviewId}`} options={options} value={role} onChange={setRole} disabled={busy} /><button className="btn primary" type="button" disabled={busy || !role.role.trim() || !role.department.trim()} onClick={() => onCreate(review.candidateId, role)}>Create separate application</button></div>}
+  </article>
 }
 
-function profileFor(sourceId: string, profiles: Candidate[]) {
-  return profiles.find((profile) => profile.id === sourceId)
-}
-
-function initials(name: string) {
-  return name
-    .split(' ')
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-}
-
-function displayName(profile: Candidate | undefined, index: number, mode: PreviewMode) {
-  if (mode === 'manager') return `Candidate ${String(index + 1).padStart(2, '0')}`
-  return profile?.name ?? 'Unknown candidate'
-}
-
-function SkillList({ skills }: { skills: string[] }) {
-  if (!skills.length) return <span className="muted">No skills listed</span>
-  return (
-    <div className="skill-list">
-      {skills.map((skill) => (
-        <span className="skill-chip" key={skill}>{skill}</span>
-      ))}
-    </div>
-  )
-}
-
-function EmptyState({ title, children }: { title: string; children: string }) {
-  return <div className="empty-state"><strong>{title}</strong><span>{children}</span></div>
+function profileReviewState(profile: CandidateProfileDetail) {
+  const eligible = profile.applications.filter((app) => app.reuseReviewEligible)
+  const approved = eligible.some((app) => app.reuseReview?.status === 'Approved')
+  return { needsApproval: eligible.length > 0 && !approved, approved, hasHistory: profile.applications.length > 0 }
 }
 
 export default function Page() {
-  const [activeView, setActiveView] = useState<View>('pipeline')
-  const [mode, setMode] = useState<PreviewMode>('recruiter')
-  const [repository, setRepository] = useState(initialRepository)
-  const [applications, setApplications] = useState(initialApplications)
-  const [roles, setRoles] = useState(initialRoles)
-  const [masterSkills, setMasterSkills] = useState(initialSkills)
-  const [candidateIds, setCandidateIds] = useState<string[]>([])
-  const [team, setTeam] = useState(initialTeam)
-  const [selectedRole, setSelectedRole] = useState(initialRoles[0])
-  const [editingCandidateId, setEditingCandidateId] = useState('')
-  const [pipelineSearch, setPipelineSearch] = useState('')
-  const [pipelineRole, setPipelineRole] = useState('')
-  const [pipelineStage, setPipelineStage] = useState('')
-  const [repositorySearch, setRepositorySearch] = useState('')
-  const [talentSearch, setTalentSearch] = useState('')
-  const [talentRole, setTalentRole] = useState('')
-  const [toast, setToast] = useState('')
+  const [view, setView] = useState<View>('pipeline')
+  const [data, setData] = useState<PipelineData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [query, setQuery] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [departmentFilter, setDepartmentFilter] = useState('')
+  const [stageFilter, setStageFilter] = useState('')
+  const [outcomeFilter, setOutcomeFilter] = useState('')
+  const [profileQuery, setProfileQuery] = useState('')
+  const [role, setRole] = useState<RoleChoice>({ role: '', department: '' })
 
   useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(''), 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
+    let active = true
+    loadPipeline().then((result) => { if (active) { setData(result); setStale(false) } }).catch((error: unknown) => {
+      if (active) { setStale(true); setNotice({ kind: 'error', message: error instanceof Error ? error.message : 'Could not load the pipeline.' }) }
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
 
-  const showToast = (message: string) => setToast(message)
-
-  const navigate = (view: View) => {
-    setActiveView(view)
-    setEditingCandidateId('')
+  async function refresh() {
+    setLoading(true)
+    try {
+      setData(await loadPipeline())
+      setStale(false)
+      setNotice(null)
+    } catch (error) {
+      setStale(true)
+      setNotice({ kind: 'error', message: error instanceof Error ? error.message : 'Could not refresh the pipeline.' })
+    } finally { setLoading(false) }
   }
 
-  const updateApplication = (applicationId: string, field: 'stage' | 'outcome', value: string) => {
-    setApplications((current) => current.map((application) =>
-      application.id === applicationId
-        ? { ...application, [field]: value, updated: 'Just now' }
-        : application,
-    ))
-    showToast(field === 'stage' ? 'Role application stage updated.' : 'Role application outcome updated.')
-  }
-
-  const linkCandidate = (sourceId: string) => {
-    if (applications.some((application) => application.sourceId === sourceId && application.role === selectedRole)) {
-      showToast('This profile is already linked to that role.')
-      return
+  async function save(action: () => Promise<unknown>, message: string) {
+    setBusy(true)
+    setNotice(null)
+    let saved = false
+    try {
+      await action()
+      saved = true
+    } catch (error) {
+      setNotice({ kind: 'error', message: error instanceof Error ? error.message : 'The change could not be confirmed.' })
     }
-    setApplications((current) => [
-      ...current,
-      {
-        id: `APP-${301 + current.length}`,
-        sourceId,
-        role: selectedRole,
-        stage: 'Added to role',
-        outcome: '',
-        updated: 'Just now',
-      },
-    ])
-    navigate('pipeline')
-    showToast(`Linked existing source profile to ${selectedRole}. The source profile was not changed.`)
-  }
-
-  const saveCandidate = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
-    const name = String(data.get('name') ?? '').trim()
-    const email = String(data.get('email') ?? '').trim()
-    const skillNames = String(data.get('skills') ?? '').split(',').map((skill) => skill.trim()).filter(Boolean)
-    const file = form.querySelector<HTMLInputElement>('input[type="file"]')?.files?.[0]
-    const editing = repository.find((profile) => profile.id === editingCandidateId)
-    const resume = file?.name ?? editing?.resume ?? ''
-
-    if (editing) {
-      setRepository((current) => current.map((profile) => profile.id === editing.id
-        ? {
-            ...profile,
-            name,
-            email,
-            skills: skillNames.map((skill) => `${skill} · not assessed`),
-            resume,
-            summary: 'Recruiter-created demo candidate profile.',
-          }
-        : profile,
-      ))
-      showToast('Demo candidate profile updated. No file was uploaded.')
-    } else {
-      const id = `PR-${String(Date.now()).slice(-6)}`
-      setRepository((current) => [...current, {
-        id,
-        name,
-        email,
-        source: 'Candidate',
-        skills: skillNames.map((skill) => `${skill} · not assessed`),
-        summary: 'Recruiter-created demo candidate profile.',
-        resume,
-      }])
-      setCandidateIds((current) => [...current, id])
-      showToast('Demo candidate profile created. No file was uploaded.')
+    try {
+      setData(await loadPipeline())
+      setStale(false)
+      if (saved) setNotice({ kind: 'success', message })
+    } catch {
+      setStale(true)
+      setNotice({ kind: 'error', message: saved ? 'The change was saved, but the latest data could not be loaded. Refresh before making another change.' : 'The change could not be confirmed and the latest data could not be loaded. Refresh before trying again.' })
     }
-    setEditingCandidateId('')
-    form.reset()
+    setBusy(false)
+    return saved
   }
 
-  const addSkill = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const value = String(new FormData(form).get('skill') ?? '').trim()
-    if (value && !masterSkills.some((skill) => skill.toLowerCase() === value.toLowerCase())) {
-      setMasterSkills((current) => [...current, value])
-      showToast('Skill added to the demo list.')
-    }
-    form.reset()
+  async function addApplication(candidateId: string, choice: RoleChoice) {
+    const saved = await save(() => createApplication({ candidateId, role: choice.role.trim(), department: choice.department.trim() }), 'Separate role application saved.')
+    if (saved) setView('pipeline')
   }
 
-  const addRole = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const value = String(new FormData(form).get('role') ?? '').trim()
-    if (value && !roles.some((role) => role.toLowerCase() === value.toLowerCase())) {
-      setRoles((current) => [...current, value])
-      setSelectedRole(value)
-      showToast('Role added to the demo options.')
-    }
-    form.reset()
-  }
-
-  const addTeamMember = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
-    const email = String(data.get('email') ?? '').trim()
-    if (team.some((member) => member.email.toLowerCase() === email.toLowerCase())) {
-      showToast('A demo account with that email already exists.')
-      return
-    }
-    const status = data.get('access') === 'active' ? 'Demo active' : 'Invite simulated'
-    setTeam((current) => [...current, {
-      name: String(data.get('name') ?? '').trim(),
-      email,
-      role: String(data.get('role') ?? ''),
-      status,
-    }])
-    showToast(status === 'Demo active' ? 'Demo account created.' : `Invitation simulated for ${email}.`)
-    form.reset()
-  }
-
-  const filteredApplications = applications.filter((application) => {
-    const profile = profileFor(application.sourceId, repository)
-    const text = `${profile?.name ?? ''} ${profile?.email ?? ''} ${profile?.skills.join(' ') ?? ''} ${application.role} ${application.stage} ${application.outcome}`.toLowerCase()
-    return text.includes(pipelineSearch.toLowerCase())
-      && (!pipelineRole || application.role === pipelineRole)
-      && (!pipelineStage || application.stage === pipelineStage)
+  const disabled = busy || loading || stale
+  const current = views.find((item) => item.id === view)!
+  const applications = data?.applications ?? []
+  const search = query.trim().toLowerCase()
+  const filteredApplications = applications.filter((app) => {
+    const text = [app.candidateId, app.applicationId, app.candidateProfile.sourceChannel, app.role, app.department, ...(app.candidateProfile.skills ?? [])].join(' ').toLowerCase()
+    return (!search || text.includes(search)) && (!roleFilter || app.role === roleFilter) && (!departmentFilter || app.department === departmentFilter) && (!stageFilter || app.stage === stageFilter) && (!outcomeFilter || app.outcome === outcomeFilter)
   })
+  const profileSearch = profileQuery.trim().toLowerCase()
+  const profiles = (data?.profiles ?? []).filter((profile) => !profileSearch || [profile.candidateId, profile.sourceChannel, ...(profile.skills ?? []), ...profile.applications.flatMap((app) => [app.role, app.department])].join(' ').toLowerCase().includes(profileSearch))
+  const eligible = applications.filter((app) => app.reuseReviewEligible && !app.reuseReview)
+  const roles = data?.options.roles ?? []
+  const roleNames = [...new Set(roles.map((item) => item.role))]
 
-  const filteredRepository = repository.filter((profile) => {
-    const text = `${profile.name} ${profile.email} ${profile.source} ${profile.skills.join(' ')}`.toLowerCase()
-    return text.includes(repositorySearch.toLowerCase())
-  })
-
-  const poolApplications = applications.filter((application) =>
-    ['Interview', 'Decision'].includes(application.stage)
-      && (!talentRole || application.role === talentRole)
-      && `${application.role} ${profileFor(application.sourceId, repository)?.skills.join(' ') ?? ''}`
-        .toLowerCase().includes(talentSearch.toLowerCase()),
-  )
-
-  const currentView = viewDetails[activeView]
-
-  return (
-    <div className="app-shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">T</span>
-          <span><strong>Talent workspace</strong><small>Referral &amp; pipeline</small></span>
-        </div>
-        <div className="navigation-group">
-          <p className="nav-label">Workspace</p>
-          <nav className="side-nav">
-            {(['pipeline', 'repository', 'candidates', 'talent', 'admin'] as View[]).map((view) => (
-              <button
-                aria-current={activeView === view ? 'page' : undefined}
-                className={activeView === view ? 'active' : ''}
-                key={view}
-                onClick={() => navigate(view)}
-                type="button"
-              >
-                <span aria-hidden="true">{viewDetails[view].icon}</span>{viewDetails[view].title}
-              </button>
-            ))}
-          </nav>
-        </div>
-        <div className="sidebar-footer">
-          <strong>Concept prototype</strong>
-          Synthetic sample data · no external system connected
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <div className="topline">
-          <div className="breadcrumb">Recruiting workspace <span>/</span> {currentView.title}</div>
-          <label className="preview-mode">
-            <span>Preview as</span>
-            <select aria-label="Preview user role" value={mode} onChange={(event) => setMode(event.target.value as PreviewMode)}>
-              <option value="recruiter">Recruiter — full details</option>
-              <option value="manager">Hiring manager — anonymized</option>
-              <option value="admin">Administrator — system setup</option>
-            </select>
-          </label>
-        </div>
-
-        <header className="page-heading">
-          <div>
-            <p className="eyebrow">Candidate operations</p>
-            <h1>{currentView.title}</h1>
-            <p className="page-subtitle">{currentView.subtitle}</p>
-          </div>
-          <span className="demo-pill"><span aria-hidden="true">●</span> Demo data</span>
-        </header>
-
-        <section className="slice-banner" aria-label="First vertical slice">
-          <span className="slice-mark">1</span>
-          <div><strong>First vertical slice · Repository to role pipeline</strong><p>Select an existing candidate, link them to a role, then update stage and outcome. The source profile stays read-only in this flow.</p></div>
-        </section>
-
-        <nav className="view-tabs" aria-label="Candidate views">
-          {(['pipeline', 'repository', 'candidates', 'talent', 'admin'] as View[]).map((view) => (
-            <button
-              aria-current={activeView === view ? 'page' : undefined}
-              className={activeView === view ? 'active' : ''}
-              key={view}
-              onClick={() => navigate(view)}
-              type="button"
-            >{viewDetails[view].title}</button>
-          ))}
-        </nav>
-
-        <section className="view-panel" aria-live="polite">
-          {activeView === 'pipeline' && (
-            <>
-              <div className="panel-heading">
-                <div><h2>Applications in progress</h2><p>Each row is a role-specific application linked to a source profile.</p></div>
-                <span className="pill blue">{applications.length} demo applications</span>
-              </div>
-              <div className="notice"><span aria-hidden="true">↳</span><p><strong>Source profiles stay read-only in this flow.</strong> Stage and outcome changes belong to the role application.</p></div>
-              <div className="filters">
-                <input aria-label="Search pipeline" className="text-field search-field" onChange={(event) => setPipelineSearch(event.target.value)} placeholder={mode === 'manager' ? 'Search role or skills' : 'Search candidate, role, or skill'} value={pipelineSearch} />
-                <select aria-label="Filter by role" className="select-field" onChange={(event) => setPipelineRole(event.target.value)} value={pipelineRole}>
-                  <option value="">All roles</option>{roles.map((role) => <option key={role}>{role}</option>)}
-                </select>
-                <select aria-label="Filter by stage" className="select-field" onChange={(event) => setPipelineStage(event.target.value)} value={pipelineStage}>
-                  <option value="">All stages</option>{stages.map((stage) => <option key={stage}>{stage}</option>)}
-                </select>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Candidate</th><th>Role</th><th>Stage</th><th>Outcome</th><th>Skills summary</th><th>Updated</th></tr></thead>
-                  <tbody>
-                    {filteredApplications.map((application) => {
-                      const profile = profileFor(application.sourceId, repository)
-                      const appIndex = applications.findIndex((item) => item.id === application.id)
-                      return (
-                        <tr key={application.id}>
-                          <td><div className="candidate-cell"><span className="avatar">{mode === 'manager' ? 'C' : initials(profile?.name ?? '?')}</span><span><strong>{displayName(profile, appIndex, mode)}</strong><small>{mode === 'manager' ? 'Anonymized demo profile' : `${profile?.source ?? 'Unknown source'} · ${application.id}`}</small></span></div></td>
-                          <td>{application.role}</td>
-                          <td><select aria-label={`Stage for ${application.id}`} className="table-select" onChange={(event) => updateApplication(application.id, 'stage', event.target.value)} value={application.stage}>{stages.map((stage) => <option key={stage}>{stage}</option>)}</select></td>
-                          <td><select aria-label={`Outcome for ${application.id}`} className="table-select" onChange={(event) => updateApplication(application.id, 'outcome', event.target.value)} value={application.outcome}><option value="">—</option>{outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></td>
-                          <td><SkillList skills={profile?.skills ?? []} /></td>
-                          <td><span className="updated-label">{application.updated}</span></td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-                {!filteredApplications.length && <EmptyState title="No matching applications">Try changing the search or filters.</EmptyState>}
-              </div>
-            </>
-          )}
-
-          {activeView === 'repository' && (
-            mode === 'manager' ? (
-              <EmptyState title="Candidate repository is recruiter-only in this concept">Hiring managers would use the anonymized pool preview, or request candidates through the recruiting team. Access rules are still a demo assumption.</EmptyState>
-            ) : (
-              <>
-                <div className="panel-heading">
-                  <div><h2>Candidate repository</h2><p>Browse demo source profiles and link one to a role pipeline.</p></div>
-                  <span className="pill teal">Read-only source</span>
-                </div>
-                <div className="notice"><span aria-hidden="true">i</span><p><strong>Repository-owned details stay unchanged.</strong> Linking a profile creates a role-specific demo record; it does not edit the source profile.</p></div>
-                <div className="filters repository-filters">
-                  <input aria-label="Search repository" className="text-field search-field" onChange={(event) => setRepositorySearch(event.target.value)} placeholder="Search name, source, or skill" value={repositorySearch} />
-                  <label htmlFor="repo-role">Track for role</label>
-                  <select className="select-field" id="repo-role" onChange={(event) => setSelectedRole(event.target.value)} value={selectedRole}>{roles.map((role) => <option key={role}>{role}</option>)}</select>
-                </div>
-                <div className="table-wrap">
-                  <table>
-                    <thead><tr><th>Source candidate</th><th>Source</th><th>Skills on profile</th><th>Action</th></tr></thead>
-                    <tbody>
-                      {filteredRepository.map((profile) => {
-                        const alreadyLinked = applications.some((application) => application.sourceId === profile.id && application.role === selectedRole)
-                        return <tr key={profile.id}>
-                          <td><div className="candidate-cell"><span className="avatar">{initials(profile.name)}</span><span><strong>{profile.name}</strong><small>{profile.email}</small></span></div></td>
-                          <td><span className="pill gray">{profile.source}</span></td>
-                          <td><SkillList skills={profile.skills} /></td>
-                          <td><button className="button primary" disabled={alreadyLinked} onClick={() => linkCandidate(profile.id)} type="button">{alreadyLinked ? 'Already linked' : 'Link to role'}</button></td>
-                        </tr>
-                      })}
-                    </tbody>
-                  </table>
-                  {!filteredRepository.length && <EmptyState title="No matching candidates">Try another name or skill.</EmptyState>}
-                </div>
-              </>
-            )
-          )}
-
-          {activeView === 'talent' && (
-            <>
-              <div className="panel-heading">
-                <div><h2>Reusable candidate pool</h2><p>Concept view for candidates at interview or decision stage.</p></div>
-                <span className={`pill ${mode === 'manager' ? 'amber' : 'blue'}`}>{mode === 'manager' ? 'Anonymized preview' : 'Recruiter view'}</span>
-              </div>
-              <div className="notice warning"><span aria-hidden="true">i</span><p><strong>Eligibility is a placeholder.</strong> This demo uses interview or decision stage as a sample filter. Reuse rules and skills criteria still need agreement.</p></div>
-              <div className="filters">
-                <input aria-label="Search reusable pool" className="text-field search-field" onChange={(event) => setTalentSearch(event.target.value)} placeholder="Search role or skill" value={talentSearch} />
-                <select aria-label="Filter reusable pool by role" className="select-field" onChange={(event) => setTalentRole(event.target.value)} value={talentRole}><option value="">All roles</option>{roles.map((role) => <option key={role}>{role}</option>)}</select>
-                <span className="pill gray">Demo filter: Interview or Decision</span>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Candidate</th><th>Prior role</th><th>Last stage</th><th>Outcome</th><th>Skills summary</th></tr></thead>
-                  <tbody>
-                    {poolApplications.map((application) => {
-                      const profile = profileFor(application.sourceId, repository)
-                      const appIndex = applications.findIndex((item) => item.id === application.id)
-                      return <tr key={application.id}>
-                        <td><div className="candidate-cell"><span className="avatar">{mode === 'manager' ? 'C' : initials(profile?.name ?? '?')}</span><span><strong>{displayName(profile, appIndex, mode)}</strong><small>{mode === 'manager' ? 'Anonymized demo profile' : profile?.source}</small></span></div></td>
-                        <td>{application.role}</td><td><span className="pill blue">{application.stage}</span></td><td>{application.outcome || '—'}</td><td><SkillList skills={profile?.skills ?? []} /></td>
-                      </tr>
-                    })}
-                  </tbody>
-                </table>
-                {!poolApplications.length && <EmptyState title="No demo candidates in this view">Try another role or search term.</EmptyState>}
-              </div>
-            </>
-          )}
-
-          {activeView === 'candidates' && (
-            mode === 'manager' ? (
-              <EmptyState title="Candidate management is recruiter-only in this concept">Hiring manager access shown here is a UI preview only.</EmptyState>
-            ) : (
-              <>
-                <div className="panel-heading">
-                  <div><h2>{editingCandidateId ? 'Edit candidate' : 'Add a candidate'}</h2><p>Create a recruiter-managed demo profile with contact details, a CV filename, and initial skills.</p></div>
-                  <span className="pill teal">Recruiter workspace</span>
-                </div>
-                <form className="form-card" key={editingCandidateId || 'new-candidate'} onSubmit={saveCandidate}>
-                  <div className="form-grid">
-                    <label className="form-field">Full name<input defaultValue={repository.find((profile) => profile.id === editingCandidateId)?.name ?? ''} name="name" placeholder="e.g. Alex Rivera" required /></label>
-                    <label className="form-field">Email<input defaultValue={repository.find((profile) => profile.id === editingCandidateId)?.email ?? ''} name="email" placeholder="alex@example.test" required type="email" /></label>
-                    <label className="form-field">Initial skills<input defaultValue={repository.find((profile) => profile.id === editingCandidateId)?.skills.map((skill) => skill.replace(/ · .*/, '')).join(', ') ?? ''} list="skill-suggestions" name="skills" placeholder="SQL, Python, stakeholder management" /><datalist id="skill-suggestions">{masterSkills.map((skill) => <option key={skill} value={skill} />)}</datalist></label>
-                    <label className="form-field">Curriculum vitae<input accept=".pdf,.doc,.docx" name="resume" type="file" /></label>
-                    <p className="form-help">Demo only: the selected filename is displayed. No CV is uploaded or stored.</p>
-                  </div>
-                  <div className="form-actions"><button className="button primary" type="submit">{editingCandidateId ? 'Save demo changes' : 'Create demo candidate'}</button>{editingCandidateId && <button className="button" onClick={() => setEditingCandidateId('')} type="button">Cancel</button>}</div>
-                </form>
-                <div className="panel-heading list-heading"><div><h2>Candidates</h2><p>{candidateIds.length} recruiter-created demo profiles</p></div></div>
-                <div className="table-wrap">
-                  <table>
-                    <thead><tr><th>Candidate</th><th>Initial skills</th><th>Curriculum vitae</th><th>Action</th></tr></thead>
-                    <tbody>{candidateIds.map((id) => {
-                      const profile = repository.find((candidate) => candidate.id === id)
-                      if (!profile) return null
-                      return <tr key={profile.id}>
-                        <td><div className="candidate-cell"><span className="avatar">{initials(profile.name)}</span><span><strong>{profile.name}</strong><small>{profile.email}</small></span></div></td>
-                        <td><SkillList skills={profile.skills} /></td><td><span className="file-chip">{profile.resume || 'No CV attached'}</span></td>
-                        <td><button className="button" onClick={() => setEditingCandidateId(profile.id)} type="button">Edit</button></td>
-                      </tr>
-                    })}</tbody>
-                  </table>
-                  {!candidateIds.length && <EmptyState title="No demo candidates yet">Use the form above to create the first profile.</EmptyState>}
-                </div>
-              </>
-            )
-          )}
-
-          {activeView === 'admin' && (
-            <>
-              <div className="panel-heading"><div><h2>Workspace administration</h2><p>These lists and accounts only exist in this browser demo.</p></div><span className="pill amber">Demo controls</span></div>
-              <div className="admin-grid">
-                <section className="form-card">
-                  <div className="box-heading"><div><h3>Skills</h3><p>Shared skill options for demo profiles.</p></div></div>
-                  <form className="inline-form" onSubmit={addSkill}><input aria-label="New skill" className="text-field" name="skill" placeholder="New skill" required /><button className="button primary" type="submit">Add skill</button></form>
-                  <ul className="manage-list">{masterSkills.map((skill, index) => <li key={skill}><span>{skill}</span><button aria-label={`Remove ${skill}`} className="icon-button" onClick={() => setMasterSkills((current) => current.filter((_, itemIndex) => itemIndex !== index))} type="button">×</button></li>)}</ul>
-                </section>
-                <section className="form-card">
-                  <div className="box-heading"><div><h3>Roles</h3><p>Roles available in the demo pipeline.</p></div></div>
-                  <form className="inline-form" onSubmit={addRole}><input aria-label="New role" className="text-field" name="role" placeholder="New role" required /><button className="button primary" type="submit">Add role</button></form>
-                  <ul className="manage-list">{roles.map((role, index) => <li key={role}><span>{role}</span><button aria-label={`Remove ${role}`} className="icon-button" onClick={() => {
-                    if (roles.length < 2) { showToast('Keep at least one demo role.'); return }
-                    setRoles((current) => current.filter((_, itemIndex) => itemIndex !== index))
-                    if (selectedRole === role) setSelectedRole(roles.find((item) => item !== role) ?? '')
-                  }} type="button">×</button></li>)}</ul>
-                </section>
-              </div>
-              <section className="form-card team-card">
-                <div className="box-heading"><div><h3>Team accounts</h3><p>Invitation behavior is simulated. No user, password, or email account is created.</p></div></div>
-                <form onSubmit={addTeamMember}>
-                  <div className="form-grid team-form-grid">
-                    <label className="form-field">Full name<input name="name" placeholder="Full name" required /></label>
-                    <label className="form-field">Work email<input name="email" placeholder="name@example.test" required type="email" /></label>
-                    <label className="form-field">Role<select className="select-field" name="role"><option>Recruiter</option><option>Hiring manager</option></select></label>
-                    <label className="form-field">Account access<select className="select-field" name="access"><option value="invite">Simulate setup invitation</option><option value="active">Create demo account</option></select></label>
-                  </div>
-                  <div className="form-actions"><button className="button primary" type="submit">Create demo account</button></div>
-                </form>
-                <div className="table-wrap team-table">
-                  <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
-                    {team.map((member, index) => <tr key={`${member.email}-${index}`}><td>{member.name}</td><td>{member.email}</td><td>{member.role}</td><td><span className="pill gray">{member.status}</span></td><td><button className="button" onClick={() => showToast(`Demo invitation simulated for ${member.email}.`)} type="button">Resend invite</button></td></tr>)}
-                  </tbody></table>
-                </div>
-              </section>
-            </>
-          )}
-        </section>
-
-        <p className="prototype-note"><strong>Prototype behavior:</strong> changes stay in this page session and reset when it reloads. Candidate repository connection, CV storage, role-based access, reuse rules, skill interpretation, team invitations, and persistence are not connected.</p>
-      </main>
-      {toast && <div className="toast-message" role="status" aria-live="polite">{toast}</div>}
-    </div>
-  )
+  return <div className="shell">
+    <aside className="sidebar" aria-label="Main navigation"><div className="brand"><div className="brand-mark" aria-hidden="true">T</div><div><strong>HR talent workspace</strong><small>Candidate history</small></div></div><div><div className="nav-label">Workspace</div><nav className="side-nav" aria-label="Sections">{views.map((item) => <button key={item.id} type="button" className={view === item.id ? 'active' : ''} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav></div><div className="side-bottom"><strong>Training workspace</strong>Fabricated sample data · profiles are read-only</div></aside>
+    <main className="main">
+      <div className="topline"><div className="crumb">HR workspace&nbsp; / &nbsp;{current.label}</div><span className="access">Local training · SSO not connected</span></div>
+      <div className="title-row"><div><div className="eyebrow">Candidate operations</div><h1>{current.label}</h1><p className="muted">{current.subtitle}</p></div><span className="demo-pill">● Synthetic training data</span></div>
+      <div className="slice-banner"><div className="slice-number">1</div><div><strong>Track a person's hiring history, one role at a time</strong><p>Keep source profiles unchanged. After Screening passed, Final interview, and Not selected, HR may request a future-role review. An approved review can start a separate application.</p></div></div>
+      <nav className="tabs" aria-label="Candidate views">{views.map((item) => <button key={item.id} type="button" className={view === item.id ? 'active' : ''} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}>{item.label}</button>)}</nav>
+      {notice && <div className={`feedback ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}><span>{notice.message}</span>{(stale || notice.kind === 'error') && <button className="btn" type="button" onClick={refresh} disabled={busy || loading}>Refresh data</button>}</div>}
+      {loading && <div className="loading" role="status">Loading the latest pipeline data…</div>}
+      {!loading && !data && <Empty title="Pipeline unavailable">Check that the API is running and the training database has been set up. Use Refresh data to try again.</Empty>}
+      {data && <>
+        {view === 'pipeline' && <section aria-labelledby="pipeline-heading"><div className="panel-head"><div><h2 id="pipeline-heading">Role applications</h2><p>One row per role process; stage history and outcome stay with that application.</p></div><span className="pill blue">{applications.length} applications</span></div>
+          <div className="notice"><span aria-hidden="true">↳</span><div><strong>Source profiles stay read-only.</strong> Stage changes append a timestamped event. Outcomes are recorded separately.</div></div>
+          <div className="filters"><input className="field" type="search" placeholder="Search ID, role, department, or skill" aria-label="Search applications" value={query} onChange={(event) => setQuery(event.target.value)} /><select className="select" aria-label="Filter by role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="">All roles</option>{roleNames.map((name) => <option key={name}>{name}</option>)}</select><select className="select" aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{data.options.departments.map((department) => <option key={department}>{department}</option>)}</select><select className="select" aria-label="Filter by stage" value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option value="">All stages</option>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><select className="select" aria-label="Filter by outcome" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)}><option value="">All outcomes</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></div>
+          <div className="table-box"><table><thead><tr><th scope="col">Candidate</th><th scope="col">Role / department</th><th scope="col">Current stage / history</th><th scope="col">Outcome</th><th scope="col">Future-role review</th><th scope="col">Skills · unscored</th><th scope="col">Last updated</th></tr></thead><tbody>{filteredApplications.map((app) => <tr key={app.applicationId}><td><ProfileIdentity candidateId={app.candidateId} source={app.candidateProfile.sourceChannel} /><div className="person-sub application-id">{app.applicationId}</div></td><td>{app.role}<div className="person-sub">{app.department}</div></td><td><select className="stage-select" aria-label={`Stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => { const stage = event.target.value as Stage; void save(() => updateApplication(app.applicationId, { stage }), 'Stage and history saved.') }}>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><History events={app.stageHistory} /></td><td><select className="outcome-select" aria-label={`Outcome for ${app.applicationId}`} disabled={disabled} value={app.outcome ?? ''} onChange={(event) => { const outcome = (event.target.value || null) as Outcome | null; void save(() => updateApplication(app.applicationId, { outcome }), 'Outcome saved.') }}><option value="">Not recorded</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></td><td className="review-cell">{app.reuseReview ? <><ReviewBadge status={app.reuseReview.status} eligible={app.reuseReviewEligible} /><button className="text-button" type="button" onClick={() => setView('reviews')}>View review</button></> : app.reuseReviewEligible ? <button className="btn" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button> : <span className="muted">Not eligible</span>}</td><td><Skills skills={app.candidateProfile.skills} /></td><td>{formatDate(app.updatedAt)}</td></tr>)}</tbody></table>{filteredApplications.length === 0 && <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
+        </section>}
+        {view === 'profiles' && <section aria-labelledby="profiles-heading"><div className="panel-head"><div><h2 id="profiles-heading">Existing source profiles</h2><p>Browse source records and link one to a role.</p></div><span className="pill teal">Source-owned · read-only</span></div><div className="notice"><span aria-hidden="true">i</span><div><strong>Profiles are read-only.</strong> Each link creates a separate role application. An eligible previous application requires an approved HR review first.</div></div><div className="profiles-toolbar"><input className="field" type="search" aria-label="Search source profiles" placeholder="Search ID, source, role, or skill" value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} /><RolePicker id="profile-role" options={roles} value={role} onChange={setRole} disabled={disabled} /></div><div className="table-box"><table className="profiles-table"><thead><tr><th scope="col">Source profile</th><th scope="col">Source channel</th><th scope="col">Skills · unscored</th><th scope="col">Review status</th><th scope="col">Action</th></tr></thead><tbody>{profiles.map((profile) => { const state = profileReviewState(profile); return <tr key={profile.candidateId}><td><ProfileIdentity candidateId={profile.candidateId} source={profile.sourceChannel} /></td><td><span className="source-label">{profile.sourceChannel}</span></td><td><Skills skills={profile.skills} /></td><td>{state.approved ? <ReviewBadge status="HR approved" /> : state.needsApproval ? <ReviewBadge status="Review required" /> : <ReviewBadge status={state.hasHistory ? 'Prior application' : 'No prior application'} />}</td><td><button className="btn primary" type="button" disabled={disabled || state.needsApproval || !role.role.trim() || !role.department.trim()} onClick={() => void addApplication(profile.candidateId, role)}>{state.needsApproval ? 'Needs approved review' : 'Link to role'}</button></td></tr> })}</tbody></table>{profiles.length === 0 && <Empty title="No matching profiles">Try another search.</Empty>}</div></section>}
+        {view === 'reviews' && <section aria-labelledby="reviews-heading"><div className="panel-head"><div><h2 id="reviews-heading">HR future-role review</h2><p>Eligible applications become requests only after HR asks for a review.</p></div><span className="pill blue">{data.reviews.length} requested reviews</span></div><div className="notice amber"><span aria-hidden="true">!</span><div><strong>Human decision only.</strong> The application must have reached Screening passed and Final interview, with outcome Not selected.</div></div><h2 className="section-heading">Eligible applications · request review</h2>{eligible.length ? <div className="card-grid">{eligible.map((app) => <article className="card" key={app.applicationId}><div className="card-head"><div><h3>{app.candidateId}</h3><p className="person-sub">{app.candidateProfile.sourceChannel}</p></div><span className="pill blue">Eligible · no request yet</span></div><div className="detail-list"><div className="detail-row"><span className="detail-label">Qualifying application</span><span className="detail-value">{app.role} · {app.department}</span></div><div className="detail-row"><span className="detail-label">Outcome</span><span className="detail-value">{app.outcome}</span></div></div><History events={app.stageHistory} /><div className="card-actions"><button className="btn primary" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button></div></article>)}</div> : <Empty title="No eligible applications awaiting a request">Qualifying applications appear here when they are ready for HR review.</Empty>}<h2 className="section-heading">Requested reviews</h2>{data.reviews.length ? <div className="card-grid">{data.reviews.map((review) => <ReviewCard key={review.reviewId} review={review} options={roles} busy={disabled} onDecision={(reviewId, status, reviewerId) => void save(() => decideReview(reviewId, { status, reviewerId }), 'HR review decision saved.')} onCreate={(candidateId, choice) => void addApplication(candidateId, choice)} />)}</div> : <Empty title="No requested reviews">Requested reviews will appear here.</Empty>}</section>}
+      </>}
+      <p className="prototype-note">Local training data is saved in SQLite. Source profiles remain read-only. Reviewer IDs are not authenticated; SSO and a connection to a recruiting source are not implemented.</p>
+    </main>
+  </div>
 }

@@ -1,40 +1,45 @@
 # Team 10 · Candidate Pipeline
 
-Candidate Pipeline is a training MVP concept for HR to track role-specific hiring history and review finalists for future opportunities. The same person can have separate applications across departments. Profiles remain read-only references to the upstream source.
+Candidate Pipeline is a local training MVP for HR to track role-specific hiring history and review finalists for future roles. The React/Vike frontend reads and updates applications and human review records through the Hono API and SQLite. Candidate profiles are source references and remain read-only.
 
-## Current implementation status
+## Run the local training app
 
-- The repository includes a local SQLite database, Drizzle schema, versioned migrations, and a deterministic synthetic fixture.
-- Migration 0002 adds application department and stage history, and creates future-role review records.
-- The API currently implements only the health check. Candidate operations and frontend/database connection remain to be built.
-- SQLite is for local training data; SSO and production access/retention policy are not implemented.
+Install Bun (the project was checked with Bun 1.4.5), then from the repository root run:
 
-## Quick start
+```sh
+bun install
+bun run --filter @equipo10/api db:setup
+bun run dev
+```
 
-Install Bun and run from the repository root:
+Open [http://localhost:5173](http://localhost:5173). The API runs at `http://localhost:3001/api`. The setup command applies migrations and loads 15 fabricated profiles with sample applications and reviews into `data/equipo10.sqlite`. The database file is ignored by Git.
 
-    bun install
-    bun run dev
+**Run `db:setup` only when you want to initialize or restore the sample fixture.** The seed upserts fixture records, so running it again can overwrite changes made to seeded applications and reviews. It does not delete records omitted from a later fixture. To apply pending migrations without reseeding, use:
 
-Run one workspace:
+```sh
+bun run --filter @equipo10/api db:migrate
+```
 
-    bun run dev:api
-    bun run dev:web
+Set `DATABASE_PATH` for the API to use another SQLite file. The frontend defaults to `http://localhost:3001/api`; `VITE_API_BASE_URL` can point it to a different compatible API before starting the frontend. The training API currently allows browser requests from `http://localhost:5173`.
 
-Create or update the local SQLite database and seed synthetic data:
+Run only one workspace with `bun run dev:api` or `bun run dev:web`.
 
-    bun run --filter @equipo10/api db:setup
+## Verification
 
-The database defaults to data/equipo10.sqlite and is ignored by Git. Set DATABASE_PATH to use another location. The seed upserts fixture records; it does not delete records removed from a later fixture revision.
+```sh
+bun run typecheck
+bun run test
+bun run --filter @equipo10/web build
+```
 
-Check TypeScript:
-
-    bun run typecheck
+The tests use temporary SQLite databases and fabricated data. See `docs/qa/frontend-test-plan.md` for the manual checks and acceptance mapping. The frontend work is tracked in `docs/backlog/frontend-sqlite-integration.md`.
 
 ## MVP data rules
 
-Working stages: Added to role, Initial screening, Screening passed, Interview, Final interview, Decision.
+Working stages: Added to role, Initial screening, Screening passed, Interview, Final interview, Decision. Outcomes: Selected, Not selected, Withdrawn, or null until entered.
 
-Working outcomes: Selected, Not selected, Withdrawn, or null until entered.
+A human HR review can approve future consideration after Screening passed and Final interview are in the history and the outcome is Not selected. A future role creates a separate application. Skills are descriptive and unscored. The API has no delete operation.
 
-Only a human HR review may approve future consideration after Final interview and Not selected. A new role creates a separate application. The training sample is fabricated and unscored. See docs/data/model.md and docs/qa/acceptance.md.
+## Training limitations
+
+The app has no company SSO or upstream recruiting-system connection. Reviewer IDs are entered for training and are not authenticated. Use fabricated records only until an HR policy owner has approved identity mapping, access, reviewer attribution, retention, consent, and cross-department sharing. The local database is not production infrastructure.
