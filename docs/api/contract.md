@@ -16,7 +16,7 @@ All successful responses use `{ "data": ... }`; errors use `{ "error": { "code",
 | --- | --- |
 | `GET /api/health` | Health check. |
 | `GET /api/role-options` | Return distinct role/department pairs already present in applications, plus working stage, outcome, and review-status values. There is no independent role catalog. |
-| `GET /api/candidate-profiles?q=` | List source-owned profiles with every linked application, stage history, and review state. `q` matches candidate ID, source channel, skills, and linked role/department. |
+| `GET /api/candidate-profiles?q=` | List source-owned profiles with every linked application, stage history, and review state. `q` matches candidate ID, optional display name, source channel, skills, and linked role/department. |
 | `GET /api/candidate-profiles/{candidateId}` | Return one read-only profile with its application and review history. |
 | `GET /api/role-applications?role=&department=&stage=&outcome=&q=` | List applications with linked profile, stage history, current review, and review eligibility. Filters are exact matches; `q` searches application/profile fields. |
 | `GET /api/role-applications/{applicationId}` | Return one application with linked profile and review information. |
@@ -28,7 +28,7 @@ All successful responses use `{ "data": ... }`; errors use `{ "error": { "code",
 
 ## Response details
 
-- A candidate profile contains `candidateId`, `sourceChannel`, and optional unscored `skills`. The current database does not store a candidate name, so the API does not invent or return one.
+- A candidate profile contains `candidateId`, `sourceChannel`, optional `displayName`, and optional unscored `skills`. Display names in the training database must be fabricated; profiles without names display their IDs.
 - Application records include `applicationId`, `candidateId`, `role`, `department`, `stage`, chronological `stageHistory`, nullable `outcome`, and `updatedAt`.
 - Application list/detail responses also include `candidateProfile`, nullable `reuseReview`, and `reuseReviewEligible`.
 - Profile responses include all linked applications and their review state.

@@ -6,6 +6,6 @@
 
 **Delivery:** Read profiles, applications, role options, and reviews from the API; create applications and review requests; update application stages/outcomes and review decisions; show save errors and prevent changes while data is stale. Keep source profiles read-only and skills unscored. Add no delete operation without an agreed history and retention policy.
 
-**Data and migration:** No schema migration is required. Existing migrations and fabricated fixture remain the source of the training database. The seed may overwrite fixture records when rerun; initialize deliberately.
+**Data and migration:** Migration 0003 adds an optional display name for fabricated training profiles. The synthetic fixture supplies Javier G without an application; existing records do not require names. The seed may overwrite fixture records when rerun; initialize deliberately.
 
 **Open for production:** Company SSO and authenticated reviewer attribution, upstream identity mapping and profile integration, permissions, consent, retention, cross-department sharing, and production storage and deployment require HR/security decisions. The local API's reviewer ID is not verified.

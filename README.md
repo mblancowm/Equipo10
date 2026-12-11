@@ -12,7 +12,7 @@ bun run --filter @equipo10/api db:setup
 bun run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The API runs at `http://localhost:3001/api`. The setup command applies migrations and loads 15 fabricated profiles with sample applications and reviews into `data/equipo10.sqlite`. The database file is ignored by Git.
+Open [http://localhost:5173](http://localhost:5173). The API runs at `http://localhost:3001/api`. The setup command applies migrations and loads 16 fabricated profiles with sample applications and reviews into `data/equipo10.sqlite`. The database file is ignored by Git.
 
 **Run `db:setup` only when you want to initialize or restore the sample fixture.** The seed upserts fixture records, so running it again can overwrite changes made to seeded applications and reviews. It does not delete records omitted from a later fixture. To apply pending migrations without reseeding, use:
 

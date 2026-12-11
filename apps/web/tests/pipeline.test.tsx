@@ -55,6 +55,19 @@ function button(text: string, scope: ParentNode = document) {
   return found
 }
 
+test('shows and searches for a synthetic candidate by name', async () => {
+  await settle()
+  await act(async () => button('Source profiles').click())
+  expect(document.body.textContent).toContain('Javier G')
+  const search = document.querySelector<HTMLInputElement>('input[aria-label="Search source profiles"]')!
+  const setValue = Object.getOwnPropertyDescriptor(domWindow.HTMLInputElement.prototype, 'value')!.set!
+  await act(async () => { setValue.call(search, 'Javier G'); search.dispatchEvent(new domWindow.Event('input', { bubbles: true })) })
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(1)
+  expect(document.querySelector('tbody')?.textContent).toContain('candidate-sample-016')
+  await act(async () => { setValue.call(search, ''); search.dispatchEvent(new domWindow.Event('input', { bubbles: true })) })
+  await act(async () => button('Role pipeline').click())
+})
+
 test('renders database records and saves a new application and stage through the UI', async () => {
   await settle()
   expect(document.body.textContent).toContain('16 applications')

@@ -9,10 +9,11 @@ This is the working training-MVP data model for review with the team. Use fabric
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
 | candidateId | string | Yes | Stable identifier from the synthetic/source profile |
+| displayName | string | No | Display name for a fabricated training profile |
 | sourceChannel | string | Yes | Referral or another source channel |
 | skills | string array | No | Descriptive, unscored skills |
 
-The training model excludes names, contact details, resumes, and interview notes. Production profile fields require an access and retention review.
+The training model allows optional fabricated display names, but excludes real candidate data, contact details, resumes, and interview notes. Production profile fields require an access and retention review.
 
 ## RoleApplication
 
@@ -61,7 +62,7 @@ The shared contract checks that the current stage matches the last history event
 
 ## Synthetic fixture
 
-The deterministic fixture contains 15 fabricated profiles, 16 applications, and four future-role reviews. It includes:
+The deterministic fixture contains 16 fabricated profiles, 16 applications, and four future-role reviews. It includes:
 
 - A non-selected candidate who did not reach Final interview and has no review.
 - Pending, Approved, and Not approved reviews for candidates who did reach Final interview and were Not selected.
@@ -70,4 +71,4 @@ The deterministic fixture contains 15 fabricated profiles, 16 applications, and 
 
 ## SQLite representation
 
-Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.
+Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. Migration 0003 adds an optional display name; existing profiles and applications remain intact. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.
