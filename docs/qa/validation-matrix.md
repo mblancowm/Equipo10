@@ -75,7 +75,7 @@ Commands were run on the application source in this checkout and again from a cl
 | API failure and recovery with no false success | Pass in automated test and visible browser on 2026-12-14 | Stopped and restarted the isolated API; persisted stage stayed unchanged until refresh, Retry saved one event, and focus remained within the dialog through pending/error/recovery states before returning to the selector. |
 | Keyboard navigation and narrow/wide layouts | Pass for keyboard, browser accessibility tree, and recorded narrow/wide views; platform screen reader pending | Current desktop viewport 1540×1093; prior narrow check requested 390×844 and rendered at 278×603 CSS pixels, with no horizontal overflow. Focus containment/return and Escape were checked. |
 | Clean-clone startup by a person who did not implement the app | Clean local clone/setup/checks passed by the implementer; independent handoff pending | Teammate: follow `docs/delivery/handoff.md` without oral help and record setup/task/verification results. |
-| GitHub Actions workflow | PR #15 checks passed before merge; current evidence PR CI is checked on its PR page | Record the required Quality checks result for this evidence/test PR before merging it. |
+| GitHub Actions workflow | PR #15 and PR #16 required Quality checks passed before merge. PR #16 emitted a non-blocking warning that actions/checkout@v4 targets Node.js 20 and the runner forced Node.js 24. | Check the latest PR head before each merge and track workflow action updates separately. |
 | Demo timing, confusing steps, defects, and next steps | Pending | Presenter/observer: complete the observation section in `docs/delivery/demo.md`. |
 
 ## Known limits
@@ -85,4 +85,4 @@ Commands were run on the application source in this checkout and again from a cl
 - No teammate independently performed the clean-clone handoff.
 - Company SSO and authenticated reviewer identity are not implemented. The project remains training-only and must use fabricated records.
 - Behavior of an approved future-role review after its triggering application later changes eligibility remains an HR/product decision; see `docs/backlog/reuse-review-after-decision.md`.
-- CI passed for PR #15. The evidence/test PR's remote result must be checked before its merge.
+- Required Quality checks passed for PR #15 and PR #16. PR #16's check succeeded with a non-blocking GitHub Actions warning: `actions/checkout@v4` targets Node.js 20 and was forced to run on Node.js 24. Review action version updates as CI maintenance.

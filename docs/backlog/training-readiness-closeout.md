@@ -32,7 +32,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Ask a team member who did not implement the flow to repeat the clean-clone handoff.
 - Complete a platform screen-reader pass and record the technology and results.
 - Complete the demo observation log in `docs/delivery/demo.md`.
-- Record the current evidence/test PR's GitHub Actions result before merge; PR #15's required Quality checks passed before its merge.
+- PR #16's required Quality checks passed before merge. The run reported a non-blocking Node.js 20 deprecation warning for `actions/checkout@v4`, which the runner forced to Node.js 24.
 - Obtain HR/security decisions on SSO, reviewer identity, access, retention, consent, and cross-department sharing before any real data is considered.
 - Historical AI planning/review evidence from weeks 1–2 cannot be recreated; follow the new workflow for future work.
 

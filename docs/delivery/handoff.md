@@ -39,7 +39,7 @@ See docs/qa/validation-matrix.md for criterion-to-test mapping, recent commands,
 
 - A teammate who did not implement the flow must complete the clean-clone steps above without oral help and record the outcome.
 - The implementer completed the browser flow, keyboard focus/Escape, narrow and wide layout, and API restart checks on 2026-12-14; see `docs/qa/validation-matrix.md`. A platform screen-reader check remains pending.
-- PR #15's required Quality checks passed before merge. Record the GitHub Actions result for each subsequent PR.
+- PR #16's required Quality checks passed before merge. Its run reported a non-blocking Node.js 20 deprecation warning for `actions/checkout@v4`, forced to Node.js 24 by the runner; check the latest head on each future PR.
 - Fill in the observation log after a demo in docs/delivery/demo.md.
 - Historical AI planning/review evidence from earlier weeks is not available; use the project workflow skill on future work and record the review in the PR.
 
