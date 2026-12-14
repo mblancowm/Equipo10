@@ -43,7 +43,7 @@ function formatDate(value: string | null) {
 }
 
 function isVisibleFocusTarget(element: HTMLSelectElement | null): element is HTMLSelectElement {
-  if (!element?.isConnected) return false
+  if (!element?.isConnected || element.disabled) return false
   const view = element.ownerDocument.defaultView
   if (!view) return false
   for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
