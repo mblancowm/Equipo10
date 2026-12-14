@@ -32,7 +32,9 @@ bun run test
 bun run --filter @equipo10/web build
 ```
 
-The tests use temporary SQLite databases and fabricated data. See `docs/qa/frontend-test-plan.md` for the manual checks and acceptance mapping. The frontend work is tracked in `docs/backlog/frontend-sqlite-integration.md`.
+The tests use temporary SQLite databases and fabricated data. See `docs/qa/validation-matrix.md` for current criterion-by-criterion evidence and open checks, and `docs/qa/frontend-test-plan.md` for the manual procedures. `docs/delivery/demo.md` and `docs/delivery/handoff.md` cover the demonstration and transfer. The frontend work is tracked in `docs/backlog/frontend-sqlite-integration.md`; remaining training-readiness work is tracked in `docs/backlog/training-readiness-closeout.md`.
+
+GitHub Actions runs the typecheck, test suite, and web build for pull requests targeting `main` and pushes to `main` (`.github/workflows/quality.yml`). The remote result must be checked on each pull request; a local pass does not establish that CI passed.
 
 ## MVP data rules
 

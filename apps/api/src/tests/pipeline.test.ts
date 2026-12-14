@@ -48,6 +48,27 @@ test('loads the migrated synthetic profiles and rejects invalid requests', async
   expect(candidateProfilesResponseSchema.parse(search.body).data.map((profile) => profile.candidateId)).toEqual(['candidate-sample-016'])
   expect((await call('/role-applications/application-sample-001', 'PATCH', { stage: 'Unknown stage' })).status).toBe(400)
   expect((await call('/candidate-profiles/candidate-sample-001/reuse-reviews', 'POST', { triggeringApplicationId: 'application-sample-001' })).status).toBe(409)
+  expect((await call('/role-applications', 'POST', {
+    candidateId: 'candidate-sample-missing',
+    role: 'Training analyst',
+    department: 'Training',
+  })).status).toBe(404)
+
+  const repoRoot = join(import.meta.dir, '../../../../')
+  const repeatedSetup = Bun.spawn(
+    ['bun', 'run', '--filter', '@equipo10/api', 'db:setup'],
+    {
+      cwd: repoRoot,
+      env: { ...process.env, DATABASE_PATH: databasePath },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  )
+  expect(await repeatedSetup.exited).toBe(0)
+  const counts = sqlite.query(
+    'SELECT (SELECT COUNT(*) FROM candidate_profiles) AS profiles, (SELECT COUNT(*) FROM role_applications) AS applications, (SELECT COUNT(*) FROM future_role_reviews) AS reviews',
+  ).get() as { profiles: number; applications: number; reviews: number }
+  expect(counts).toEqual({ profiles: 16, applications: 16, reviews: 4 })
 })
 
 test('persists an application, independent stage and outcome, a human review, and a separate future application', async () => {
@@ -72,6 +93,9 @@ test('persists an application, independent stage and outcome, a human review, an
   expect(updated.stageHistory.map((entry) => entry.stage)).toEqual(['Added to role', 'Screening passed', 'Final interview'])
 
   const reviewPath = `/candidate-profiles/${candidateId}/reuse-reviews`
+  expect((await call('/candidate-profiles/candidate-sample-001/reuse-reviews', 'POST', {
+    triggeringApplicationId: initial.applicationId,
+  })).status).toBe(404)
   const requested = await call(reviewPath, 'POST', { triggeringApplicationId: initial.applicationId })
   expect(requested.status).toBe(201)
   const review = (requested.body as { data: { reviewId: string; status: string; reviewerId: string | null; reviewedAt: string | null } }).data
