@@ -29,7 +29,7 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - Then the dialog closes, the selector shows the persisted stage, and no API request or database write is made.
 - When saving fails
 - Then the last persisted stage is shown, the dialog explains whether data needs refreshing, and HR can retry without creating duplicate history events.
-- The dialog receives initial focus, keeps keyboard focus inside, supports Escape and Cancel, and returns focus to the stage selector when it closes.
+- The dialog receives initial focus, keeps keyboard focus inside, and supports Escape and Cancel. When it closes, focus returns to the triggering stage selector if that selector is still visible; if filtering removes it or a responsive layout change hides it, focus moves to the persistent stage filter.
 
 ## Preserve applications across roles
 

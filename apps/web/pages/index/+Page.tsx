@@ -42,6 +42,17 @@ function formatDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+function isVisibleFocusTarget(element: HTMLSelectElement | null): element is HTMLSelectElement {
+  if (!element?.isConnected) return false
+  const view = element.ownerDocument.defaultView
+  if (!view) return false
+  for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+    const style = view.getComputedStyle(ancestor)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false
+  }
+  return true
+}
+
 function Skills({ skills }: { skills?: string[] }) {
   return skills?.length
     ? <div className="skill-list">{skills.map((skill, index) => <span className="skill" key={`${skill}-${index}`}>{skill}</span>)}</div>
@@ -165,6 +176,7 @@ export default function Page() {
   const [pendingStage, setPendingStage] = useState<StageChangeRequest | null>(null)
   const [stageSaveFailed, setStageSaveFailed] = useState(false)
   const stageTriggerRef = useRef<HTMLSelectElement | null>(null)
+  const stageFocusFallbackRef = useRef<HTMLSelectElement | null>(null)
   const stageDialogRef = useRef<HTMLDivElement | null>(null)
   const stageCancelRef = useRef<HTMLButtonElement | null>(null)
   const stageRefreshRef = useRef<HTMLButtonElement | null>(null)
@@ -312,7 +324,9 @@ export default function Page() {
 
   useEffect(() => {
     if (!pendingStage) {
-      stageTriggerRef.current?.focus()
+      const trigger = stageTriggerRef.current
+      if (isVisibleFocusTarget(trigger)) trigger.focus()
+      else if (isVisibleFocusTarget(stageFocusFallbackRef.current)) stageFocusFallbackRef.current.focus()
       stageTriggerRef.current = null
       return
     }
@@ -343,7 +357,7 @@ export default function Page() {
       {data && <>
         {view === 'pipeline' && <section aria-labelledby="pipeline-heading"><div className="panel-head"><div><h2 id="pipeline-heading">Role applications</h2><p>One row per role process; stage history and outcome stay with that application.</p></div><span className="pill blue">{applications.length} applications</span></div>
           <div className="notice"><span aria-hidden="true">↳</span><div><strong>Source profiles stay read-only.</strong> Stage changes append a timestamped event. Outcomes are recorded separately.</div></div>
-          <div className="filters"><input className="field" type="search" placeholder="Search name, ID, role, or skill" aria-label="Search applications" value={query} onChange={(event) => setQuery(event.target.value)} /><select className="select" aria-label="Filter by role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="">All roles</option>{roleNames.map((name) => <option key={name}>{name}</option>)}</select><select className="select" aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{data.options.departments.map((department) => <option key={department}>{department}</option>)}</select><select className="select" aria-label="Filter by stage" value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option value="">All stages</option>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><select className="select" aria-label="Filter by outcome" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)}><option value="">All outcomes</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></div>
+          <div className="filters"><input className="field" type="search" placeholder="Search name, ID, role, or skill" aria-label="Search applications" value={query} onChange={(event) => setQuery(event.target.value)} /><select className="select" aria-label="Filter by role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="">All roles</option>{roleNames.map((name) => <option key={name}>{name}</option>)}</select><select className="select" aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{data.options.departments.map((department) => <option key={department}>{department}</option>)}</select><select ref={stageFocusFallbackRef} className="select" aria-label="Filter by stage" value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option value="">All stages</option>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><select className="select" aria-label="Filter by outcome" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)}><option value="">All outcomes</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></div>
           <div className="table-box pipeline-table"><table><thead><tr><th scope="col">Candidate</th><th scope="col">Role / department</th><th scope="col">Current stage / history</th><th scope="col">Outcome</th><th scope="col">Future-role review</th><th scope="col">Skills · unscored</th><th scope="col">Last updated</th></tr></thead><tbody>{filteredApplications.map((app) => <tr key={app.applicationId}><td><ProfileIdentity candidateId={app.candidateId} displayName={app.candidateProfile.displayName} source={app.candidateProfile.sourceChannel} /><div className="person-sub application-id">{app.applicationId}</div></td><td>{app.role}<div className="person-sub">{app.department}</div></td><td><select className="stage-select" aria-label={`Stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => requestStageChange(app, event.target.value as Stage, event.currentTarget)}>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><History events={app.stageHistory} /></td><td><select className="outcome-select" aria-label={`Outcome for ${app.applicationId}`} disabled={disabled} value={app.outcome ?? ''} onChange={(event) => { const outcome = (event.target.value || null) as Outcome | null; void save(() => updateApplication(app.applicationId, { outcome }), 'Outcome saved.') }}><option value="">Not recorded</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></td><td className="review-cell">{app.reuseReview ? <><ReviewBadge status={app.reuseReview.status} eligible={app.reuseReviewEligible} /><button className="text-button" type="button" onClick={() => navigateTo('reviews')}>View review</button></> : app.reuseReviewEligible ? <button className="btn" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button> : <span className="muted">Not eligible</span>}</td><td><Skills skills={app.candidateProfile.skills} /></td><td>{formatDate(app.updatedAt)}</td></tr>)}</tbody></table>{filteredApplications.length === 0 && <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
           <div className="pipeline-cards">{filteredApplications.length ? filteredApplications.map((app) => <PipelineApplicationCard key={app.applicationId} app={app} stages={data.options.stages} outcomes={data.options.outcomes} disabled={disabled} onStage={requestStageChange} onOutcome={(applicationId, outcome) => void save(() => updateApplication(applicationId, { outcome }), 'Outcome saved.')} onRequestReview={(candidateId, applicationId) => void save(() => requestReview(candidateId, applicationId), 'HR review requested.')} onViewReview={() => navigateTo('reviews')} />) : <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
         </section>}

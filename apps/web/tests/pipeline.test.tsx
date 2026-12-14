@@ -147,6 +147,84 @@ test('renders compact role application cards with stage and outcome controls', a
   } finally { globalThis.fetch = originalFetch }
 })
 
+test('returns focus to the stage filter when a confirmed change removes the filtered application', async () => {
+  await settle()
+  const applicationId = 'application-sample-016'
+  const stage = document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)!
+  const previous = stage.value
+  const next = Array.from(stage.options).map((option) => option.value).find((value) => value !== previous)!
+  const filter = document.querySelector<HTMLSelectElement>('select[aria-label="Filter by stage"]')!
+  const initial = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+  const originalFetch = globalThis.fetch
+  let stagePatchCalls = 0
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).endsWith(`/role-applications/${applicationId}`)) stagePatchCalls += 1
+    return originalFetch(input, init)
+  }) as typeof fetch
+  try {
+    await act(async () => { filter.value = previous; filter.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const filteredStage = document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)!
+    filteredStage.focus()
+    await act(async () => { filteredStage.value = next; filteredStage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await act(async () => button('Confirm stage change', dialog).click())
+    await settle()
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector(`select[aria-label="Stage for ${applicationId}"]`)).toBeNull()
+    expect(filter.isConnected).toBe(true)
+    expect(document.activeElement).toBe(filter)
+    expect(stagePatchCalls).toBe(1)
+    const stored = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+    expect(stored.stage).toBe(next)
+    const history = JSON.parse(stored.stage_history_json) as { stage: string }[]
+    expect(history).toHaveLength((JSON.parse(initial.stage_history_json) as unknown[]).length + 1)
+    expect(history.at(-1)?.stage).toBe(next)
+  } finally {
+    globalThis.fetch = originalFetch
+    await act(async () => { filter.value = ''; filter.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+  }
+})
+
+test('returns focus to the stage filter when a responsive layout hides the original trigger', async () => {
+  await settle()
+  const applicationId = 'application-sample-016'
+  const stage = document.querySelector<HTMLSelectElement>(`select[aria-label="Card stage for ${applicationId}"]`)!
+  const cards = stage.closest<HTMLElement>('.pipeline-cards')!
+  const filter = document.querySelector<HTMLSelectElement>('select[aria-label="Filter by stage"]')!
+  const next = Array.from(stage.options).map((option) => option.value).find((value) => value !== stage.value)!
+  const originalFetch = globalThis.fetch
+  let stagePatchCalls = 0
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).endsWith(`/role-applications/${applicationId}`)) stagePatchCalls += 1
+    return originalFetch(input, init)
+  }) as typeof fetch
+  try {
+    await act(async () => { filter.value = ''; filter.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    stage.focus()
+    await act(async () => { stage.value = next; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    cards.style.display = 'none'
+    await act(async () => button('Confirm stage change', dialog).click())
+    await settle()
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(stage.isConnected).toBe(true)
+    expect(cards.style.display).toBe('none')
+    expect(document.activeElement).toBe(filter)
+    expect(stagePatchCalls).toBe(1)
+  } finally {
+    globalThis.fetch = originalFetch
+    cards.style.removeProperty('display')
+    await act(async () => { filter.value = ''; filter.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+  }
+})
+
 test('renders database records and saves a new application and stage through the UI', async () => {
   await settle()
   expect(document.body.textContent).toContain('16 applications')
