@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type {
   CandidateProfileDetail,
   FutureRoleReviewWithContext,
@@ -20,6 +21,14 @@ import '../../src/index.css'
 type View = 'pipeline' | 'profiles' | 'reviews'
 type RoleChoice = { role: string; department: string }
 type Notice = { kind: 'success' | 'error'; message: string }
+type StageChangeRequest = {
+  applicationId: string
+  candidateId: string
+  role: string
+  department: string
+  currentStage: Stage
+  nextStage: Stage
+}
 
 const views: { id: View; label: string; icon: string; subtitle: string }[] = [
   { id: 'pipeline', label: 'Role pipeline', icon: '▦', subtitle: 'Track progress and outcomes for each role application.' },
@@ -52,7 +61,7 @@ function PipelineApplicationCard({ app, stages, outcomes, disabled, onStage, onO
   stages: Stage[]
   outcomes: Outcome[]
   disabled: boolean
-  onStage: (applicationId: string, stage: Stage) => void
+  onStage: (application: RoleApplicationWithCandidateProfile, stage: Stage, trigger: HTMLSelectElement) => void
   onOutcome: (applicationId: string, outcome: Outcome | null) => void
   onRequestReview: (candidateId: string, applicationId: string) => void
   onViewReview: () => void
@@ -64,7 +73,7 @@ function PipelineApplicationCard({ app, stages, outcomes, disabled, onStage, onO
     </div>
     <div className="pipeline-card-fields">
       <div className="pipeline-card-field"><span className="pipeline-card-label">Role / department</span><strong>{app.role}</strong><span className="muted">{app.department}</span></div>
-      <div className="pipeline-card-field"><label className="pipeline-card-label" htmlFor={`card-stage-${app.applicationId}`}>Current stage</label><select id={`card-stage-${app.applicationId}`} className="stage-select" aria-label={`Card stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => onStage(app.applicationId, event.target.value as Stage)}>{stages.map((stage) => <option key={stage}>{stage}</option>)}</select></div>
+      <div className="pipeline-card-field"><label className="pipeline-card-label" htmlFor={`card-stage-${app.applicationId}`}>Current stage</label><select id={`card-stage-${app.applicationId}`} className="stage-select" aria-label={`Card stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => onStage(app, event.target.value as Stage, event.currentTarget)}>{stages.map((stage) => <option key={stage}>{stage}</option>)}</select></div>
       <div className="pipeline-card-field"><span className="pipeline-card-label">Stage history</span><History events={app.stageHistory} /></div>
       <div className="pipeline-card-field"><label className="pipeline-card-label" htmlFor={`card-outcome-${app.applicationId}`}>Outcome</label><select id={`card-outcome-${app.applicationId}`} className="outcome-select" aria-label={`Card outcome for ${app.applicationId}`} disabled={disabled} value={app.outcome ?? ''} onChange={(event) => onOutcome(app.applicationId, (event.target.value || null) as Outcome | null)}><option value="">Not recorded</option>{outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></div>
       <div className="pipeline-card-field"><span className="pipeline-card-label">Future-role review</span>{app.reuseReview ? <div className="pipeline-card-actions"><ReviewBadge status={app.reuseReview.status} eligible={app.reuseReviewEligible} /><button className="text-button" type="button" onClick={onViewReview}>View review</button></div> : app.reuseReviewEligible ? <button className="btn" type="button" disabled={disabled} onClick={() => onRequestReview(app.candidateId, app.applicationId)}>Request HR review</button> : <span className="muted">Not eligible</span>}</div>
@@ -153,6 +162,14 @@ export default function Page() {
   const [outcomeFilter, setOutcomeFilter] = useState('')
   const [profileQuery, setProfileQuery] = useState('')
   const [role, setRole] = useState<RoleChoice>({ role: '', department: '' })
+  const [pendingStage, setPendingStage] = useState<StageChangeRequest | null>(null)
+  const [stageSaveFailed, setStageSaveFailed] = useState(false)
+  const stageTriggerRef = useRef<HTMLSelectElement | null>(null)
+  const stageDialogRef = useRef<HTMLDivElement | null>(null)
+  const stageCancelRef = useRef<HTMLButtonElement | null>(null)
+  const stageRefreshRef = useRef<HTMLButtonElement | null>(null)
+  const stageRetryRef = useRef<HTMLButtonElement | null>(null)
+  const stageSavingRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -201,6 +218,73 @@ export default function Page() {
     if (saved) setView('pipeline')
   }
 
+  function requestStageChange(application: RoleApplicationWithCandidateProfile, nextStage: Stage, trigger: HTMLSelectElement) {
+    if (nextStage === application.stage || pendingStage) return
+    stageTriggerRef.current = trigger
+    setStageSaveFailed(false)
+    setPendingStage({
+      applicationId: application.applicationId,
+      candidateId: application.candidateId,
+      role: application.role,
+      department: application.department,
+      currentStage: application.stage,
+      nextStage,
+    })
+  }
+
+  function closeStageDialog() {
+    if (busy || stageSavingRef.current) return
+    setStageSaveFailed(false)
+    setPendingStage(null)
+  }
+
+  async function confirmStageChange() {
+    if (!pendingStage || busy || stageSavingRef.current) return
+    const persistedStage = data?.applications.find((app) => app.applicationId === pendingStage.applicationId)?.stage
+    if (persistedStage === pendingStage.nextStage) {
+      closeStageDialog()
+      return
+    }
+    stageSavingRef.current = true
+    setStageSaveFailed(false)
+    try {
+      const saved = await save(
+        () => updateApplication(pendingStage.applicationId, { stage: pendingStage.nextStage }),
+        'Stage and history saved.',
+      )
+      if (saved) setPendingStage(null)
+      else setStageSaveFailed(true)
+    } finally {
+      stageSavingRef.current = false
+    }
+  }
+
+  function handleStageDialogKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeStageDialog()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const dialog = stageDialogRef.current
+    if (!dialog) return
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled])'))
+    if (focusable.length === 0) {
+      event.preventDefault()
+      dialog.focus()
+      return
+    }
+    const first = focusable[0]!
+    const last = focusable[focusable.length - 1]!
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
   const disabled = busy || loading || stale
   const current = views.find((item) => item.id === view)!
   const applications = data?.applications ?? []
@@ -215,7 +299,32 @@ export default function Page() {
   const roles = data?.options.roles ?? []
   const roleNames = [...new Set(roles.map((item) => item.role))]
 
-  return <div className="shell">
+  const pendingPersistedStage = pendingStage
+    ? data?.applications.find((app) => app.applicationId === pendingStage.applicationId)?.stage ?? pendingStage.currentStage
+    : null
+  const stageAlreadyPersisted = pendingStage !== null && pendingPersistedStage === pendingStage.nextStage
+
+  useEffect(() => {
+    if (!pendingStage) {
+      stageTriggerRef.current?.focus()
+      stageTriggerRef.current = null
+      return
+    }
+    if (busy || loading) {
+      stageDialogRef.current?.focus()
+      return
+    }
+    if (stageSaveFailed) {
+      if (stageAlreadyPersisted) stageCancelRef.current?.focus()
+      else if (stale) stageRefreshRef.current?.focus()
+      else stageRetryRef.current?.focus()
+      return
+    }
+    stageCancelRef.current?.focus()
+  }, [pendingStage, busy, loading, stageSaveFailed, stageAlreadyPersisted, stale])
+
+  return <>
+  <div className="shell" inert={pendingStage ? true : undefined} aria-hidden={pendingStage ? true : undefined}>
     <aside className="sidebar" aria-label="Main navigation"><div className="brand"><div className="brand-mark" aria-hidden="true">T</div><div><strong>HR talent workspace</strong><small>Candidate history</small></div></div><div><div className="nav-label">Workspace</div><nav className="side-nav" aria-label="Sections">{views.map((item) => <button key={item.id} type="button" className={view === item.id ? 'active' : ''} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav></div><div className="side-bottom"><strong>Training workspace</strong>Fabricated sample data · profiles are read-only</div></aside>
     <main className="main">
       <div className="topline"><div className="crumb">HR workspace&nbsp; / &nbsp;{current.label}</div><span className="access">Local training · SSO not connected</span></div>
@@ -229,8 +338,8 @@ export default function Page() {
         {view === 'pipeline' && <section aria-labelledby="pipeline-heading"><div className="panel-head"><div><h2 id="pipeline-heading">Role applications</h2><p>One row per role process; stage history and outcome stay with that application.</p></div><span className="pill blue">{applications.length} applications</span></div>
           <div className="notice"><span aria-hidden="true">↳</span><div><strong>Source profiles stay read-only.</strong> Stage changes append a timestamped event. Outcomes are recorded separately.</div></div>
           <div className="filters"><input className="field" type="search" placeholder="Search name, ID, role, or skill" aria-label="Search applications" value={query} onChange={(event) => setQuery(event.target.value)} /><select className="select" aria-label="Filter by role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="">All roles</option>{roleNames.map((name) => <option key={name}>{name}</option>)}</select><select className="select" aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{data.options.departments.map((department) => <option key={department}>{department}</option>)}</select><select className="select" aria-label="Filter by stage" value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option value="">All stages</option>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><select className="select" aria-label="Filter by outcome" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.target.value)}><option value="">All outcomes</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></div>
-          <div className="table-box pipeline-table"><table><thead><tr><th scope="col">Candidate</th><th scope="col">Role / department</th><th scope="col">Current stage / history</th><th scope="col">Outcome</th><th scope="col">Future-role review</th><th scope="col">Skills · unscored</th><th scope="col">Last updated</th></tr></thead><tbody>{filteredApplications.map((app) => <tr key={app.applicationId}><td><ProfileIdentity candidateId={app.candidateId} displayName={app.candidateProfile.displayName} source={app.candidateProfile.sourceChannel} /><div className="person-sub application-id">{app.applicationId}</div></td><td>{app.role}<div className="person-sub">{app.department}</div></td><td><select className="stage-select" aria-label={`Stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => { const stage = event.target.value as Stage; void save(() => updateApplication(app.applicationId, { stage }), 'Stage and history saved.') }}>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><History events={app.stageHistory} /></td><td><select className="outcome-select" aria-label={`Outcome for ${app.applicationId}`} disabled={disabled} value={app.outcome ?? ''} onChange={(event) => { const outcome = (event.target.value || null) as Outcome | null; void save(() => updateApplication(app.applicationId, { outcome }), 'Outcome saved.') }}><option value="">Not recorded</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></td><td className="review-cell">{app.reuseReview ? <><ReviewBadge status={app.reuseReview.status} eligible={app.reuseReviewEligible} /><button className="text-button" type="button" onClick={() => setView('reviews')}>View review</button></> : app.reuseReviewEligible ? <button className="btn" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button> : <span className="muted">Not eligible</span>}</td><td><Skills skills={app.candidateProfile.skills} /></td><td>{formatDate(app.updatedAt)}</td></tr>)}</tbody></table>{filteredApplications.length === 0 && <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
-          <div className="pipeline-cards">{filteredApplications.length ? filteredApplications.map((app) => <PipelineApplicationCard key={app.applicationId} app={app} stages={data.options.stages} outcomes={data.options.outcomes} disabled={disabled} onStage={(applicationId, stage) => void save(() => updateApplication(applicationId, { stage }), 'Stage and history saved.')} onOutcome={(applicationId, outcome) => void save(() => updateApplication(applicationId, { outcome }), 'Outcome saved.')} onRequestReview={(candidateId, applicationId) => void save(() => requestReview(candidateId, applicationId), 'HR review requested.')} onViewReview={() => setView('reviews')} />) : <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
+          <div className="table-box pipeline-table"><table><thead><tr><th scope="col">Candidate</th><th scope="col">Role / department</th><th scope="col">Current stage / history</th><th scope="col">Outcome</th><th scope="col">Future-role review</th><th scope="col">Skills · unscored</th><th scope="col">Last updated</th></tr></thead><tbody>{filteredApplications.map((app) => <tr key={app.applicationId}><td><ProfileIdentity candidateId={app.candidateId} displayName={app.candidateProfile.displayName} source={app.candidateProfile.sourceChannel} /><div className="person-sub application-id">{app.applicationId}</div></td><td>{app.role}<div className="person-sub">{app.department}</div></td><td><select className="stage-select" aria-label={`Stage for ${app.applicationId}`} disabled={disabled} value={app.stage} onChange={(event) => requestStageChange(app, event.target.value as Stage, event.currentTarget)}>{data.options.stages.map((stage) => <option key={stage}>{stage}</option>)}</select><History events={app.stageHistory} /></td><td><select className="outcome-select" aria-label={`Outcome for ${app.applicationId}`} disabled={disabled} value={app.outcome ?? ''} onChange={(event) => { const outcome = (event.target.value || null) as Outcome | null; void save(() => updateApplication(app.applicationId, { outcome }), 'Outcome saved.') }}><option value="">Not recorded</option>{data.options.outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}</select></td><td className="review-cell">{app.reuseReview ? <><ReviewBadge status={app.reuseReview.status} eligible={app.reuseReviewEligible} /><button className="text-button" type="button" onClick={() => setView('reviews')}>View review</button></> : app.reuseReviewEligible ? <button className="btn" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button> : <span className="muted">Not eligible</span>}</td><td><Skills skills={app.candidateProfile.skills} /></td><td>{formatDate(app.updatedAt)}</td></tr>)}</tbody></table>{filteredApplications.length === 0 && <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
+          <div className="pipeline-cards">{filteredApplications.length ? filteredApplications.map((app) => <PipelineApplicationCard key={app.applicationId} app={app} stages={data.options.stages} outcomes={data.options.outcomes} disabled={disabled} onStage={requestStageChange} onOutcome={(applicationId, outcome) => void save(() => updateApplication(applicationId, { outcome }), 'Outcome saved.')} onRequestReview={(candidateId, applicationId) => void save(() => requestReview(candidateId, applicationId), 'HR review requested.')} onViewReview={() => setView('reviews')} />) : <Empty title="No matching applications">Try changing the search or filters.</Empty>}</div>
         </section>}
         {view === 'profiles' && <section aria-labelledby="profiles-heading"><div className="panel-head"><div><h2 id="profiles-heading">Existing source profiles</h2><p>Browse source records and link one to a role.</p></div><span className="pill teal">Source-owned · read-only</span></div><div className="notice"><span aria-hidden="true">i</span><div><strong>Profiles are read-only.</strong> Each link creates a separate role application. An eligible previous application requires an approved HR review first.</div></div><div className="profiles-toolbar"><input className="field" type="search" aria-label="Search source profiles" placeholder="Search name, ID, source, or skill" value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} /><RolePicker id="profile-role" options={roles} value={role} onChange={setRole} disabled={disabled} /></div><div className="table-box"><table className="profiles-table"><thead><tr><th scope="col">Source profile</th><th scope="col">Source channel</th><th scope="col">Skills · unscored</th><th scope="col">Review status</th><th scope="col">Action</th></tr></thead><tbody>{profiles.map((profile) => { const state = profileReviewState(profile); return <tr key={profile.candidateId}><td><ProfileIdentity candidateId={profile.candidateId} displayName={profile.displayName} source={profile.sourceChannel} /></td><td><span className="source-label">{profile.sourceChannel}</span></td><td><Skills skills={profile.skills} /></td><td>{state.approved ? <ReviewBadge status="HR approved" /> : state.needsApproval ? <ReviewBadge status="Review required" /> : <ReviewBadge status={state.hasHistory ? 'Prior application' : 'No prior application'} />}</td><td>{state.needsApproval ? <span className="action-hint">Approval required</span> : <button className="btn primary" type="button" disabled={disabled || !role.role.trim() || !role.department.trim()} onClick={() => void addApplication(profile.candidateId, role)}>Link to role</button>}</td></tr> })}</tbody></table>{profiles.length === 0 && <Empty title="No matching profiles">Try another search.</Empty>}</div></section>}
         {view === 'reviews' && <section aria-labelledby="reviews-heading"><div className="panel-head"><div><h2 id="reviews-heading">HR future-role review</h2><p>Eligible applications become requests only after HR asks for a review.</p></div><span className="pill blue">{data.reviews.length} requested reviews</span></div><div className="notice amber"><span aria-hidden="true">!</span><div><strong>Human decision only.</strong> The application must have reached Screening passed and Final interview, with outcome Not selected.</div></div><h2 className="section-heading">Eligible applications · request review</h2>{eligible.length ? <div className="card-grid">{eligible.map((app) => <article className="card" key={app.applicationId}><div className="card-head"><div><h3>{app.candidateProfile.displayName ?? app.candidateId}</h3><p className="person-sub">{app.candidateProfile.displayName ? `${app.candidateId} · ` : ''}{app.candidateProfile.sourceChannel}</p></div><span className="pill blue">Eligible · no request yet</span></div><div className="detail-list"><div className="detail-row"><span className="detail-label">Qualifying application</span><span className="detail-value">{app.role} · {app.department}</span></div><div className="detail-row"><span className="detail-label">Outcome</span><span className="detail-value">{app.outcome}</span></div></div><History events={app.stageHistory} /><div className="card-actions"><button className="btn primary" type="button" disabled={disabled} onClick={() => void save(() => requestReview(app.candidateId, app.applicationId), 'HR review requested.')}>Request HR review</button></div></article>)}</div> : <Empty title="No eligible applications awaiting a request">Qualifying applications appear here when they are ready for HR review.</Empty>}<h2 className="section-heading">Requested reviews</h2>{data.reviews.length ? <div className="card-grid">{data.reviews.map((review) => <ReviewCard key={review.reviewId} review={review} options={roles} busy={disabled} onDecision={(reviewId, status, reviewerId) => void save(() => decideReview(reviewId, { status, reviewerId }), 'HR review decision saved.')} onCreate={(candidateId, choice) => void addApplication(candidateId, choice)} />)}</div> : <Empty title="No requested reviews">Requested reviews will appear here.</Empty>}</section>}
@@ -238,4 +347,29 @@ export default function Page() {
       <p className="prototype-note">Local training data is saved in SQLite. Source profiles remain read-only. Reviewer IDs are not authenticated; SSO and a connection to a recruiting source are not implemented.</p>
     </main>
   </div>
+  {pendingStage && typeof document !== 'undefined' && createPortal(
+    <div className="stage-dialog-backdrop">
+      <div className="stage-dialog" role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title" aria-describedby="stage-dialog-description" tabIndex={-1} ref={stageDialogRef} onKeyDown={handleStageDialogKeyDown}>
+        <p className="eyebrow">Confirm stage update</p>
+        <h2 id="stage-dialog-title">Change application stage?</h2>
+        <p id="stage-dialog-description">Confirming saves the new stage and appends one timestamped event to this role application's history.</p>
+        <dl className="stage-dialog-details">
+          <div><dt>Synthetic profile ID</dt><dd>{pendingStage.candidateId}</dd></div>
+          <div><dt>Role</dt><dd>{pendingStage.role}</dd></div>
+          <div><dt>Department</dt><dd>{pendingStage.department}</dd></div>
+          <div><dt>Current stage</dt><dd>{pendingPersistedStage}</dd></div>
+          <div><dt>New stage</dt><dd>{pendingStage.nextStage}</dd></div>
+        </dl>
+        {(busy || loading) && <p className="stage-dialog-status" role="status">{busy ? 'Saving stage change…' : 'Refreshing saved data…'}</p>}
+        {stageSaveFailed && <div className="stage-dialog-error" role="alert">{stageAlreadyPersisted ? 'The latest saved data shows this stage change is already recorded. Close the dialog to continue.' : stale ? 'The save could not be confirmed and current data could not be loaded. Refresh the saved data before retrying.' : 'The save failed. The latest saved stage is shown; you can retry the change.'}</div>}
+        <div className="stage-dialog-actions">
+          {stageSaveFailed && stale && <button className="btn" type="button" disabled={busy || loading} ref={stageRefreshRef} onClick={() => void refresh()}>Refresh saved data</button>}
+          <button className="btn" type="button" disabled={busy} ref={stageCancelRef} onClick={closeStageDialog}>{stageAlreadyPersisted && stageSaveFailed ? 'Close' : 'Cancel'}</button>
+          {!stageAlreadyPersisted && <button className="btn primary" type="button" disabled={disabled} ref={stageRetryRef} onClick={() => void confirmStageChange()}>{stageSaveFailed ? 'Retry save' : 'Confirm stage change'}</button>}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )}
+  </>
 }

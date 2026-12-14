@@ -18,6 +18,19 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - Valid stages are Added to role, Initial screening, Screening passed, Interview, Final interview, and Decision.
 - Valid outcomes are Selected, Not selected, Withdrawn, and null until entered.
 
+### Confirm a stage change
+
+- Given a role application in the pipeline table or compact card view
+- When HR selects a different stage
+- Then the selector continues to show the persisted stage and an accessible confirmation dialog identifies the synthetic profile ID, role, department, current stage, and proposed stage.
+- When HR confirms the change
+- Then the application is updated once and exactly one timestamped event for the new stage is appended to its history.
+- When HR cancels or presses Escape
+- Then the dialog closes, the selector shows the persisted stage, and no API request or database write is made.
+- When saving fails
+- Then the last persisted stage is shown, the dialog explains whether data needs refreshing, and HR can retry without creating duplicate history events.
+- The dialog receives initial focus, keeps keyboard focus inside, supports Escape and Cancel, and returns focus to the stage selector when it closes.
+
 ## Preserve applications across roles
 
 - Given a profile with an existing application

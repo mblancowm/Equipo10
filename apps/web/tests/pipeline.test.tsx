@@ -75,10 +75,76 @@ test('renders compact role application cards with stage and outcome controls', a
   await settle()
   const card = document.querySelector<HTMLElement>('.pipeline-cards .pipeline-card')
   expect(card).toBeTruthy()
-  expect(card?.querySelector('select[aria-label^="Card stage for"]')).toBeTruthy()
+  const stage = card?.querySelector<HTMLSelectElement>('select[aria-label^="Card stage for"]')
+  expect(stage).toBeTruthy()
   expect(card?.querySelector('select[aria-label^="Card outcome for"]')).toBeTruthy()
   expect(card?.textContent).toContain('Future-role review')
   expect(card?.textContent).toContain('Skills · unscored')
+
+  const applicationId = stage!.getAttribute('aria-label')!.replace('Card stage for ', '')
+  const previous = stage!.value
+  const next = Array.from(stage!.options).map((option) => option.value).find((value) => value !== previous)!
+  const application = sqlite.query('SELECT candidate_id, role, department FROM role_applications WHERE application_id = ?').get(applicationId) as { candidate_id: string; role: string; department: string }
+  const before = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+  const originalFetch = globalThis.fetch
+  let stagePatchCalls = 0
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).includes('/role-applications/')) stagePatchCalls += 1
+    return originalFetch(input, init)
+  }) as typeof fetch
+  try {
+    stage!.focus()
+    await act(async () => { stage!.value = next; stage!.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(dialog.textContent).toContain(application.candidate_id)
+    expect(dialog.textContent).toContain(application.role)
+    expect(dialog.textContent).toContain(application.department)
+    expect(dialog.textContent).toContain(previous)
+    expect(dialog.textContent).toContain(next)
+    expect(stage!.value).toBe(previous)
+    expect(document.activeElement).toBe(button('Cancel', dialog))
+
+    const cancel = button('Cancel', dialog)
+    const confirm = button('Confirm stage change', dialog)
+    await act(async () => cancel.dispatchEvent(new domWindow.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true })))
+    expect(document.activeElement).toBe(confirm)
+    await act(async () => confirm.dispatchEvent(new domWindow.KeyboardEvent('keydown', { key: 'Tab', bubbles: true })))
+    expect(document.activeElement).toBe(cancel)
+    await act(async () => cancel.click())
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(stage!.value).toBe(previous)
+    expect(document.activeElement).toBe(stage)
+    expect(stagePatchCalls).toBe(0)
+
+    await act(async () => { stage!.value = next; stage!.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const escapeDialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await act(async () => escapeDialog.dispatchEvent(new domWindow.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(stage!.value).toBe(previous)
+    expect(document.activeElement).toBe(stage)
+    expect(stagePatchCalls).toBe(0)
+    const after = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+    expect(after.stage_history_json).toBe(before.stage_history_json)
+
+    await act(async () => { stage!.value = next; stage!.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const confirmDialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await act(async () => button('Confirm stage change', confirmDialog).click())
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(stagePatchCalls).toBe(1)
+    const confirmed = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+    expect(confirmed.stage).toBe(next)
+    const confirmedHistory = JSON.parse(confirmed.stage_history_json) as { stage: string; reachedAt: string }[]
+    expect(confirmedHistory).toHaveLength((JSON.parse(before.stage_history_json) as unknown[]).length + 1)
+    expect(confirmedHistory.at(-1)?.stage).toBe(next)
+    expect(Number.isNaN(Date.parse(confirmedHistory.at(-1)!.reachedAt))).toBe(false)
+  } finally { globalThis.fetch = originalFetch }
 })
 
 test('renders database records and saves a new application and stage through the UI', async () => {
@@ -98,8 +164,32 @@ test('renders database records and saves a new application and stage through the
   const newRow = Array.from(document.querySelectorAll('tr')).find((item) => item.textContent?.includes('candidate-sample-015'))!
   const stage = newRow.querySelector<HTMLSelectElement>('select[aria-label^="Stage for"]')!
   const applicationId = stage.getAttribute('aria-label')!.replace('Stage for ', '')
+  const newApplication = sqlite.query('SELECT candidate_id, role, department FROM role_applications WHERE application_id = ?').get(applicationId) as { candidate_id: string; role: string; department: string }
+  const previous = stage.value
   await act(async () => { stage.value = 'Interview'; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
   await settle()
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+  expect(dialog.textContent).toContain(newApplication.candidate_id)
+  expect(dialog.textContent).toContain(newApplication.role)
+  expect(dialog.textContent).toContain(newApplication.department)
+  expect(dialog.textContent).toContain(previous)
+  expect(dialog.textContent).toContain('Interview')
+  expect(stage.value).toBe(previous)
+  const unchanged = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+  expect(unchanged.stage).toBe(previous)
+  expect(JSON.parse(unchanged.stage_history_json)).toHaveLength(1)
+  const apiFetch = globalThis.fetch
+  let stagePatchCalls = 0
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).includes('/role-applications/')) stagePatchCalls += 1
+    return apiFetch(input, init)
+  }) as typeof fetch
+  try {
+    const confirm = button('Confirm stage change', dialog)
+    await act(async () => { confirm.click(); confirm.click() })
+    await settle()
+  } finally { globalThis.fetch = apiFetch }
+  expect(stagePatchCalls).toBe(1)
   expect(document.body.textContent).toContain('Stage and history saved.')
   const stored = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
   expect(stored.stage).toBe('Interview')
@@ -136,15 +226,107 @@ test('reports a lost API connection and reloads the saved value after reconnecti
   const stage = document.querySelector<HTMLSelectElement>('select[aria-label^="Stage for"]')!
   const label = stage.getAttribute('aria-label')!
   const previous = stage.value
+  const next = Array.from(stage.options).map((option) => option.value).find((value) => value !== previous)!
+  const applicationId = label.replace('Stage for ', '')
+  const initial = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
   const apiFetch = globalThis.fetch
-  globalThis.fetch = (() => Promise.reject(new Error('offline'))) as typeof fetch
+  let rejectPendingPatch: (() => void) | undefined
+  let rejectPendingGets: (() => void)[] = []
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).includes(`/role-applications/${applicationId}`)) {
+      return new Promise<Response>((_resolve, reject) => { rejectPendingPatch = () => reject(new Error('offline')) })
+    }
+    return new Promise<Response>((_resolve, reject) => { rejectPendingGets.push(() => reject(new Error('offline'))) })
+  }) as typeof fetch
   try {
-    await act(async () => { stage.value = previous === 'Interview' ? 'Decision' : 'Interview'; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await act(async () => { stage.value = next; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain(next)
+    expect(stage.value).toBe(previous)
+    await act(async () => button('Confirm stage change', dialog).click())
+    await settle()
+    expect(dialog.textContent).toContain('Saving stage change…')
+    expect(document.activeElement).toBe(dialog)
+    rejectPendingPatch?.()
+    await settle()
+    const rejectLoadRequests = () => {
+      const requests = rejectPendingGets
+      rejectPendingGets = []
+      requests.forEach((reject) => reject())
+    }
+    await act(async () => { rejectLoadRequests() })
     await settle()
     expect(document.body.textContent).toContain('The change could not be confirmed')
-    expect(document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)?.disabled).toBe(true)
+    const failedDialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(failedDialog.textContent).toContain('Refresh saved data')
+    expect(failedDialog.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(button('Refresh saved data', failedDialog))
+    expect((sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }).stage_history_json).toBe(initial.stage_history_json)
+    await act(async () => button('Refresh saved data', failedDialog).click())
+    await settle()
+    expect(failedDialog.textContent).toContain('Refreshing saved data…')
+    expect(document.activeElement).toBe(failedDialog)
+    await act(async () => { rejectLoadRequests() })
+    await settle()
+    expect(document.activeElement).toBe(button('Refresh saved data', failedDialog))
   } finally { globalThis.fetch = apiFetch }
-  await act(async () => button('Refresh data').click())
+  await act(async () => button('Refresh saved data', document.querySelector('[role="dialog"]')!).click())
   await settle()
   expect(document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)?.value).toBe(previous)
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+  expect(document.activeElement).toBe(button('Retry save', dialog))
+  await act(async () => button('Retry save', dialog).click())
+  await settle()
+  const saved = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+  expect(saved.stage).toBe(next)
+  const history = JSON.parse(saved.stage_history_json) as { stage: string }[]
+  expect(history).toHaveLength((JSON.parse(initial.stage_history_json) as unknown[]).length + 1)
+  expect(history.at(-1)?.stage).toBe(next)
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+})
+
+test('does not offer a retry when the PATCH commits but its response is lost', async () => {
+  await act(async () => button('Role pipeline').click())
+  const applicationId = 'application-sample-001'
+  const stage = document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)!
+  const previous = stage.value
+  const next = Array.from(stage.options).map((option) => option.value).find((value) => value !== previous)!
+  const initial = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+  const originalFetch = globalThis.fetch
+  let patchCalls = 0
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const isTargetPatch = init?.method === 'PATCH' && String(input).endsWith(`/role-applications/${applicationId}`)
+    if (!isTargetPatch) return originalFetch(input, init)
+    patchCalls += 1
+    return originalFetch(input, init).then(() => { throw new Error('response lost after commit') })
+  }) as typeof fetch
+  try {
+    await act(async () => { stage.value = next; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const stageDialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await act(async () => button('Confirm stage change', stageDialog).click())
+    await settle()
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain('already recorded')
+    expect(button('Close', dialog)).toBeTruthy()
+    expect(Array.from(dialog.querySelectorAll('button')).some((item) => item.textContent?.includes('Retry'))).toBe(false)
+    expect(document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)?.value).toBe(next)
+    const committed = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+    expect(committed.stage).toBe(next)
+    const committedHistory = JSON.parse(committed.stage_history_json) as { stage: string; reachedAt: string }[]
+    expect(committedHistory).toHaveLength((JSON.parse(initial.stage_history_json) as unknown[]).length + 1)
+    expect(committedHistory.at(-1)?.stage).toBe(next)
+    expect(Number.isNaN(Date.parse(committedHistory.at(-1)!.reachedAt))).toBe(false)
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(button('Close', dialog))
+
+    await act(async () => button('Close', dialog).click())
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(patchCalls).toBe(1)
+    const afterClose = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+    expect(afterClose.stage_history_json).toBe(committed.stage_history_json)
+  } finally { globalThis.fetch = originalFetch }
 })
