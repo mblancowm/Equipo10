@@ -20,3 +20,9 @@ Define what should happen when HR edits a triggering application after a review 
 - What should gate creation of a future application if the triggering application becomes ineligible?
 
 Until HR/product decides, keep the current working behavior documented and do not infer a policy from the synthetic fixture. Keep using fabricated data only.
+
+## QA database check — 2026-12-14
+
+Read-only inspection found the exact modified state in `/private/tmp/equipo10-manual-qa-20261214.sqlite`: `application-sample-001` is at Final interview with outcome Selected, an Approved review by `hr-synthetic-qa-01`, and 10 history events. The eight other available isolated QA databases, including fresh/repeated seeds, contain the clean fixture state: Interview, null outcome, no review, and 4 history events. This identifies the Approved/Selected row as modified synthetic QA state, not seed data. No record was changed.
+
+The Reuse review screen marks this review no longer eligible and hides creation from that review. The Source profiles screen and `POST /role-applications` can still allow a new application when the candidate has no currently eligible prior applications. This is current working behavior, not a settled product rule. HR/product still needs to decide whether a previously Approved review remains usable after the triggering application is edited, whether that application should become read-only, and what should gate a future application.

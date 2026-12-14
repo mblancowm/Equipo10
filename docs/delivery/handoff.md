@@ -38,8 +38,8 @@ See docs/qa/validation-matrix.md for criterion-to-test mapping, recent commands,
 ## Known open checks
 
 - A teammate who did not implement the flow must complete the clean-clone steps above without oral help and record the outcome.
-- Complete browser checks for keyboard navigation and narrow/wide layouts.
-- Record the GitHub Actions result on the PR.
+- The implementer completed the browser flow, keyboard focus/Escape, narrow and wide layout, and API restart checks on 2026-12-14; see `docs/qa/validation-matrix.md`. A platform screen-reader check remains pending.
+- PR #16's first Quality run passed with a non-blocking Node.js 20 warning for `actions/checkout@v4`. The current branch upgrades checkout to `@v7`; its latest head still needs required checks before merge.
 - Fill in the observation log after a demo in docs/delivery/demo.md.
 - Historical AI planning/review evidence from earlier weeks is not available; use the project workflow skill on future work and record the review in the PR.
 

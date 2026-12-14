@@ -195,6 +195,10 @@ test('renders database records and saves a new application and stage through the
   expect(stored.stage).toBe('Interview')
   expect(JSON.parse(stored.stage_history_json).map((entry: { stage: string }) => entry.stage)).toEqual(['Added to role', 'Interview'])
 
+  await act(async () => button('Source profiles').click())
+  expect(document.body.textContent).not.toContain('Stage and history saved.')
+  await act(async () => button('Role pipeline').click())
+
   await act(async () => root.unmount())
   const { createRoot } = await import('react-dom/client')
   const Page = (await import('../pages/index/+Page')).default

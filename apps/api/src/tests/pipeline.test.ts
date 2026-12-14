@@ -48,6 +48,60 @@ test('loads the migrated synthetic profiles and rejects invalid requests', async
   expect(candidateProfilesResponseSchema.parse(search.body).data.map((profile) => profile.candidateId)).toEqual(['candidate-sample-016'])
   expect((await call('/role-applications/application-sample-001', 'PATCH', { stage: 'Unknown stage' })).status).toBe(400)
   expect((await call('/candidate-profiles/candidate-sample-001/reuse-reviews', 'POST', { triggeringApplicationId: 'application-sample-001' })).status).toBe(409)
+
+  const notSelectedWithoutFinalInterview = await call('/role-applications/application-sample-014')
+  const ineligibleApplication = (notSelectedWithoutFinalInterview.body as { data: {
+    outcome: string | null
+    stageHistory: { stage: string }[]
+    reuseReviewEligible: boolean
+  } }).data
+  expect(ineligibleApplication.outcome).toBe('Not selected')
+  expect(ineligibleApplication.stageHistory.map((entry) => entry.stage)).toContain('Screening passed')
+  expect(ineligibleApplication.stageHistory.map((entry) => entry.stage)).toContain('Interview')
+  expect(ineligibleApplication.stageHistory.map((entry) => entry.stage)).not.toContain('Final interview')
+  expect(ineligibleApplication.reuseReviewEligible).toBe(false)
+  const reviewCountBeforeIneligibleRequest = (sqlite.query('SELECT COUNT(*) AS count FROM future_role_reviews').get() as { count: number }).count
+  expect((await call('/candidate-profiles/candidate-sample-013/reuse-reviews', 'POST', {
+    triggeringApplicationId: 'application-sample-014',
+  })).status).toBe(409)
+  expect((sqlite.query('SELECT COUNT(*) AS count FROM future_role_reviews').get() as { count: number }).count).toBe(reviewCountBeforeIneligibleRequest)
+
+  expect((await call('/reuse-reviews/reuse-review-sample-001', 'PATCH', {
+    status: 'Approved',
+    reviewerId: null,
+  })).status).toBe(400)
+  expect((await call('/reuse-reviews/reuse-review-sample-001', 'PATCH', {
+    status: 'Pending',
+    reviewerId: 'qa-reviewer',
+  })).status).toBe(400)
+
+  const invalidReviewRows = [
+    ['invalid-review-status', 'candidate-sample-013', 'application-sample-014', 'Invalid', null, null],
+    ['pending-review-with-reviewer', 'candidate-sample-013', 'application-sample-014', 'Pending', 'qa-reviewer', null],
+    ['cross-candidate-review', 'candidate-sample-015', 'application-sample-014', 'Pending', null, null],
+  ] as const
+  for (const row of invalidReviewRows) {
+    expect(() => sqlite.query(
+      'INSERT INTO future_role_reviews (review_id, candidate_id, triggering_application_id, status, reviewer_id, reviewed_at) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(...row)).toThrow()
+  }
+
+  const notApprovedApplication = (await call('/role-applications/application-sample-011')).body as { data: {
+    outcome: string | null
+    reuseReview: { status: string } | null
+    reuseReviewEligible: boolean
+  } }
+  expect(notApprovedApplication.data.outcome).toBe('Not selected')
+  expect(notApprovedApplication.data.reuseReview?.status).toBe('Not approved')
+  expect(notApprovedApplication.data.reuseReviewEligible).toBe(true)
+  const applicationCountBeforeNotApprovedLink = (sqlite.query('SELECT COUNT(*) AS count FROM role_applications').get() as { count: number }).count
+  expect((await call('/role-applications', 'POST', {
+    candidateId: 'candidate-sample-010',
+    role: 'Training specialist',
+    department: 'Operations',
+  })).status).toBe(409)
+  expect((sqlite.query('SELECT COUNT(*) AS count FROM role_applications').get() as { count: number }).count).toBe(applicationCountBeforeNotApprovedLink)
+
   expect((await call('/role-applications', 'POST', {
     candidateId: 'candidate-sample-missing',
     role: 'Training analyst',
