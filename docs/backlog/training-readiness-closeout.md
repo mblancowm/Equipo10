@@ -32,7 +32,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Ask a team member who did not implement the flow to repeat the clean-clone handoff.
 - Complete a platform screen-reader pass and record the technology and results.
 - Complete the demo observation log in `docs/delivery/demo.md`.
-- PR #16's required Quality checks passed before merge. The run reported a non-blocking Node.js 20 deprecation warning for `actions/checkout@v4`, which the runner forced to Node.js 24.
+- PR #16's first Quality run passed with a non-blocking Node.js 20 warning from `actions/checkout@v4`. This branch updates checkout to `@v7`; the current PR head still needs its required checks before merge.
 - Obtain HR/security decisions on SSO, reviewer identity, access, retention, consent, and cross-department sharing before any real data is considered.
 - Historical AI planning/review evidence from weeks 1–2 cannot be recreated; follow the new workflow for future work.
 
@@ -42,5 +42,5 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 |---|---|---|
 | Frontend/QA teammate | Independently repeat the browser flow and test with a platform screen reader. | Browser/version, viewport, assistive technology, steps, observed result, and any defect in `docs/qa/validation-matrix.md`. |
 | Teammate who did not implement the app | Follow `docs/delivery/handoff.md` independently. | Whether setup, small task, and verification explanation succeeded; questions and follow-up owner. |
-| Repository maintainer | Review this evidence/test update, merge it if normal checks pass, and record its GitHub Actions result. | PR review, CI link/result, and any corrective commit. |
+| Repository maintainer | Review this evidence/test update and use normal GitHub review and merge controls. | PR review status, latest required checks, and merge status. |
 | HR/security policy owner | Decide identity, access, reviewer attribution, retention, consent, and cross-department sharing before real data. | Approved policy decisions and owners; keep the app synthetic-only until then. |
