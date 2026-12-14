@@ -59,6 +59,9 @@ test('shows and searches for a synthetic candidate by name', async () => {
   await settle()
   await act(async () => button('Source profiles').click())
   expect(document.body.textContent).toContain('Javier G')
+  const blockedRow = Array.from(document.querySelectorAll('tbody tr')).find((row) => row.textContent?.includes('candidate-sample-002'))
+  expect(blockedRow?.querySelector('button')).toBeNull()
+  expect(blockedRow?.textContent).toContain('Approval required')
   const search = document.querySelector<HTMLInputElement>('input[aria-label="Search source profiles"]')!
   const setValue = Object.getOwnPropertyDescriptor(domWindow.HTMLInputElement.prototype, 'value')!.set!
   await act(async () => { setValue.call(search, 'Javier G'); search.dispatchEvent(new domWindow.Event('input', { bubbles: true })) })
@@ -66,6 +69,16 @@ test('shows and searches for a synthetic candidate by name', async () => {
   expect(document.querySelector('tbody')?.textContent).toContain('candidate-sample-016')
   await act(async () => { setValue.call(search, ''); search.dispatchEvent(new domWindow.Event('input', { bubbles: true })) })
   await act(async () => button('Role pipeline').click())
+})
+
+test('renders compact role application cards with stage and outcome controls', async () => {
+  await settle()
+  const card = document.querySelector<HTMLElement>('.pipeline-cards .pipeline-card')
+  expect(card).toBeTruthy()
+  expect(card?.querySelector('select[aria-label^="Card stage for"]')).toBeTruthy()
+  expect(card?.querySelector('select[aria-label^="Card outcome for"]')).toBeTruthy()
+  expect(card?.textContent).toContain('Future-role review')
+  expect(card?.textContent).toContain('Skills · unscored')
 })
 
 test('renders database records and saves a new application and stage through the UI', async () => {
