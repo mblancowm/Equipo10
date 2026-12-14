@@ -772,7 +772,7 @@ Distribute the demo so the team's decisions and contributions are visible. If po
 
 The demo explains the need, shows the flow in a validated version, and supports priority criteria with evidence. The repository has enough instruction for another person to get started.
 
-## Current Readiness Update — 2026-12-11
+## Current Readiness Update — 2026-12-14
 
 This update supersedes the older point-in-time statuses below where new evidence is available. The week-page content above remains the translated reference; this section records what has since been verified and what still needs a person.
 
@@ -780,9 +780,9 @@ This update supersedes the older point-in-time statuses below where new evidence
 |---|---|---|
 | 1 — Discover, plan, design | Mostly complete | Product scope, architecture, data model, contracts, acceptance criteria, and a project-specific workflow exist. Team agreement on the workflow and orientation evidence remain pending. |
 | 2 — Develop and build | Partial | API, SQLite, shared contracts, and UI are integrated. Automated checks now pass locally; CI is configured. Historical AI plans, ticket-by-ticket evidence, and reviews from prior work cannot be reconstructed. |
-| 3 — Integrate and build | Automated setup verified | A clean local clone of merged main commit `30a03e6` installed locked dependencies, ran database setup, typecheck, tests, and web build. The branch test suite also passed with the new repeated-setup and relationship assertions. Browser journey and application restart observation remain pending. |
-| 4 — Integrate and validate | Partial | `docs/qa/validation-matrix.md` now maps AC-1 through AC-7 to evidence and remaining checks. Local automated checks pass. Browser, keyboard, responsive, and GitHub Actions results remain pending; no validation defect has been reported in the executed checks. |
-| 5 — Demonstrate | Partial | Demo script and handoff exist. The implementer completed a clean local clone; an independent teammate handoff, observed demo, and remote CI result remain pending. |
+| 3 — Integrate and build | Automated setup and synthetic persistence flow verified | PR #16's merged evidence records clean-clone setup and local checks. The 2026-12-14 audit rebuilt a separate fixture twice, completed the UI/API/SQLite review flow, and confirmed state after page reload and API restart; see `docs/qa/validation-matrix.md`. |
+| 4 — Integrate and validate | In progress | The post-merge walkthrough found a P2 focus-return gap when filtering removed a row or responsive layout hid the trigger. Regressions and the fix are on `nv/stage-focus-fallback`; 10 tests / 155 expectations, typecheck, and web build pass locally. Independent review passed; PR CI, browser-level resize, and screen-reader checks remain. |
+| 5 — Demonstrate | Partial | Demo script and handoff exist. PR #16 is merged; an independent teammate handoff, observed demo, PR #17 remote checks, and screen-reader pass remain. |
 
 ### Automated checks and data evidence
 
@@ -791,17 +791,17 @@ This update supersedes the older point-in-time statuses below where new evidence
 | `bun install --no-save --frozen-lockfile` in a clean local clone | Passed | Installed 111 packages from the lockfile. |
 | `bun run --filter @equipo10/api db:setup` in a clean local clone | Passed | Applied migrations and seeded 16 fabricated profiles, 16 applications, and 4 reviews. |
 | `bun run test` on the merged baseline clean clone | Passed | 6 tests, 0 failures, 51 expectations at that point. |
-| `bun run test` on this closeout branch | Passed | 6 tests, 0 failures, 55 expectations; includes missing-profile, cross-candidate review, and repeated-setup assertions. |
-| `bun run typecheck` and `bun run --filter @equipo10/web build` | Passed on this closeout branch and in the clean clone | API, contracts, and web typechecks passed; Vite client and server builds completed. |
-| Setup repeatability | Passed | Re-running `db:setup` against the same synthetic test database kept counts at 16 profiles, 16 applications, and 4 reviews. |
-| GitHub Actions | Configured; remote result pending | `.github/workflows/quality.yml` runs typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+| `bun run test` on `nv/stage-focus-fallback` | Passed | 10 tests, 0 failures, 155 expectations; includes stage focus regressions for filtered and hidden triggers. |
+| `bun run typecheck` and `bun run --filter @equipo10/web build` | Passed on `nv/stage-focus-fallback` | API, contracts, and web typechecks passed; Vite client and server builds completed. |
+| Setup repeatability | Passed | Re-running `db:setup` against a separate fresh synthetic database kept counts at 16 profiles, 16 applications, and 4 reviews. |
+| GitHub Actions | PR #16 passed and merged; PR #17 pending | `.github/workflows/quality.yml` checks typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
 
 ### Remaining human checks
 
 | Check | Owner / next action |
 |---|---|
-| Browser flow, saved history after refresh/restart, API failure recovery | Frontend/QA teammate: follow `docs/qa/frontend-test-plan.md` and add observed results to `docs/qa/validation-matrix.md`. |
-| Keyboard navigation and narrow/wide layouts | Frontend/QA teammate: record browser, viewport, keyboard path, result, and defects in the validation matrix. |
+| Independent browser flow and screen-reader pass | Frontend/QA teammate: repeat `docs/qa/frontend-test-plan.md`, verify stage focus after filter/resize, and add observed results to `docs/qa/validation-matrix.md`. |
+| Keyboard navigation and viewport checks | Frontend/QA teammate: record browser, viewport, keyboard path, result, and any screen-reader findings in the validation matrix. |
 | Independent clone and handoff | Teammate who did not implement the app: follow `docs/delivery/handoff.md` without oral help and record setup, small task, and verification explanation. |
 | Demo timing and confusing steps | Presenter/observer: fill the log in `docs/delivery/demo.md`. |
 | Remote CI | Repository maintainer: inspect and record the GitHub Actions check on the PR. |
