@@ -110,4 +110,4 @@ Commands were run on the application source in this checkout and again from a cl
 - No teammate independently performed the clean-clone handoff.
 - Company SSO and authenticated reviewer identity are not implemented. The project remains training-only and must use fabricated records.
 - Behavior of an approved future-role review after its triggering application later changes eligibility remains an HR/product decision; see `docs/backlog/reuse-review-after-decision.md`.
-- PR #17 merged as `3aca7a7` after independent review and its required Quality check passed. Cycle 6 still needs independent review and remote checks before a normal merge.
+- PR #17 merged as `3aca7a7` after independent review and its required Quality check passed. Cycle 6's independent review passed; PR #18's required CI checks and normal merge remain pending.
