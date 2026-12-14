@@ -1,12 +1,13 @@
 # Five-Week Delivery Plan and Repository Progress
 
 **Progress snapshot:** 2026-12-11
-**Repository commit assessed:** 5deb6ad (the local branch was fast-forwarded to the latest origin/main commit)
+**Merged baseline assessed:** 30a03e6 (main, merge commit for PR #11)
+**Closeout work:** branch `nv/close-training-gaps` (working tree changes not yet committed)
 **Source:** the five AI-First Learning Lab week pages linked below.
 
 This document translates the page content into English and keeps its week order, shared work, four work focuses, examples, teamwork notes, and exit gates. The appointment-booking examples are copied as examples from the training pages; they illustrate the pages and are not Candidate Pipeline acceptance criteria. File paths on the pages are examples and should be adapted to this repository.
 
-The progress assessment is a point-in-time comparison with tracked repository evidence at commit 5deb6ad. It evaluates actions, deliverables, examples, and exit gates separately from the pages' explanations of why the work matters. “Implemented” means code or documentation exists; it does not mean a command or manual check was run during this review.
+The initial progress assessment below is a point-in-time comparison with tracked repository evidence at commit 5deb6ad. The current re-evaluation is recorded in the addendum before it. Actions, deliverables, examples, and exit gates are assessed separately from the pages' explanations of why the work matters. Commands are marked passed only when they were run; manual and remote checks remain open until someone records their result.
 
 ## Status key
 
@@ -771,7 +772,46 @@ Distribute the demo so the team's decisions and contributions are visible. If po
 
 The demo explains the need, shows the flow in a validated version, and supports priority criteria with evidence. The repository has enough instruction for another person to get started.
 
-## Repository Progress Evaluation
+## Current Readiness Update — 2026-12-11
+
+This update supersedes the older point-in-time statuses below where new evidence is available. The week-page content above remains the translated reference; this section records what has since been verified and what still needs a person.
+
+| Week | Current status | Evidence and remaining work |
+|---|---|---|
+| 1 — Discover, plan, design | Mostly complete | Product scope, architecture, data model, contracts, acceptance criteria, and a project-specific workflow exist. Team agreement on the workflow and orientation evidence remain pending. |
+| 2 — Develop and build | Partial | API, SQLite, shared contracts, and UI are integrated. Automated checks now pass locally; CI is configured. Historical AI plans, ticket-by-ticket evidence, and reviews from prior work cannot be reconstructed. |
+| 3 — Integrate and build | Automated setup verified | A clean local clone of merged main commit `30a03e6` installed locked dependencies, ran database setup, typecheck, tests, and web build. The branch test suite also passed with the new repeated-setup and relationship assertions. Browser journey and application restart observation remain pending. |
+| 4 — Integrate and validate | Partial | `docs/qa/validation-matrix.md` now maps AC-1 through AC-7 to evidence and remaining checks. Local automated checks pass. Browser, keyboard, responsive, and GitHub Actions results remain pending; no validation defect has been reported in the executed checks. |
+| 5 — Demonstrate | Partial | Demo script and handoff exist. The implementer completed a clean local clone; an independent teammate handoff, observed demo, and remote CI result remain pending. |
+
+### Automated checks and data evidence
+
+| Check | Result | Scope / limit |
+|---|---|---|
+| `bun install --no-save --frozen-lockfile` in a clean local clone | Passed | Installed 111 packages from the lockfile. |
+| `bun run --filter @equipo10/api db:setup` in a clean local clone | Passed | Applied migrations and seeded 16 fabricated profiles, 16 applications, and 4 reviews. |
+| `bun run test` on the merged baseline clean clone | Passed | 6 tests, 0 failures, 51 expectations at that point. |
+| `bun run test` on this closeout branch | Passed | 6 tests, 0 failures, 55 expectations; includes missing-profile, cross-candidate review, and repeated-setup assertions. |
+| `bun run typecheck` and `bun run --filter @equipo10/web build` | Passed on this closeout branch and in the clean clone | API, contracts, and web typechecks passed; Vite client and server builds completed. |
+| Setup repeatability | Passed | Re-running `db:setup` against the same synthetic test database kept counts at 16 profiles, 16 applications, and 4 reviews. |
+| GitHub Actions | Configured; remote result pending | `.github/workflows/quality.yml` runs typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+
+### Remaining human checks
+
+| Check | Owner / next action |
+|---|---|
+| Browser flow, saved history after refresh/restart, API failure recovery | Frontend/QA teammate: follow `docs/qa/frontend-test-plan.md` and add observed results to `docs/qa/validation-matrix.md`. |
+| Keyboard navigation and narrow/wide layouts | Frontend/QA teammate: record browser, viewport, keyboard path, result, and defects in the validation matrix. |
+| Independent clone and handoff | Teammate who did not implement the app: follow `docs/delivery/handoff.md` without oral help and record setup, small task, and verification explanation. |
+| Demo timing and confusing steps | Presenter/observer: fill the log in `docs/delivery/demo.md`. |
+| Remote CI | Repository maintainer: inspect and record the GitHub Actions check on the PR. |
+| SSO, reviewer identity, access, retention, consent, cross-department sharing | HR/security policy owner: decide before any real candidate data is considered. Keep this app synthetic-only meanwhile. |
+
+Historical planning/review evidence from earlier weeks is not recreated or backfilled. Use `skills/candidate-pipeline-workflow.md` for future changes and record human review in the implementing PR.
+
+## Initial Repository Progress Evaluation — baseline 2026-12-11
+
+The detailed item-by-item tables below preserve the original assessment at commit `5deb6ad`. Treat them as historical baseline evidence; the current status is the 2026-12-11 update above.
 
 ### Snapshot and interpretation
 
@@ -1003,11 +1043,11 @@ This audit splits the role-guide instructions into their individual steps so eac
 
 ## Recommended tracking order
 
-Use this order to close the current gaps:
+The repository artifacts and local automated checks are now in place. Finish the remaining work in this order:
 
-1. Run the documented automated checks and record actual results against docs/qa/acceptance.md and docs/qa/frontend-test-plan.md.
-2. Complete the manual integration/validation cases, including empty database setup, repeated seed/flow behavior, keyboard use, and a small viewport; record observed results.
-3. Create a validation matrix with one row per acceptance criterion, status, evidence, owner, and next action.
-4. Record any defect with reproducible steps, expected/observed result, affected layer, owner, and regression evidence.
-5. Add docs/delivery/demo.md and docs/delivery/handoff.md, then verify the README from a clean clone with a person who did not implement the flow.
-6. Keep all training data fabricated. Resolve SSO, reviewer identity, access, retention, consent, and cross-department sharing with the policy owner before considering real data.
+1. Rerun `bun run typecheck`, `bun run test`, and `bun run --filter @equipo10/web build` on the final branch state; record the actual result in `docs/qa/validation-matrix.md` and the PR.
+2. Complete browser, saved-history, failure-recovery, keyboard, and narrow/wide layout checks; record observed results and any reproducible defect in `docs/qa/validation-matrix.md`.
+3. Have a teammate who did not implement the app follow `docs/delivery/handoff.md` without oral help, then record findings in the handoff and demo observation logs.
+4. Inspect the GitHub Actions result on the PR and add its link/result to the matrix.
+5. Keep all training data fabricated. Resolve SSO, reviewer identity, access, retention, consent, and cross-department sharing with the HR/security policy owner before considering real data.
+6. Do not backfill historical AI plan/review evidence from weeks 1–2; apply `skills/candidate-pipeline-workflow.md` to future work.
