@@ -24,5 +24,6 @@ The intended user is HR/recruiting with company SSO, which is not implemented. D
 - Link implementation to docs/qa/acceptance.md and a backlog item.
 - Keep the model, shared Zod contracts, migration, seed, and UI aligned.
 - Record actual commands and results in the PR. Do not claim checks that were not run.
+- After every push, reply to the user with a completed five-section handoff using the headings and fields in `.github/pull_request_template.md`. Replace every placeholder with the pushed change's facts; mark unavailable results or pending checks clearly.
 - Review data handling, migration effects, and unresolved policy questions before merge.
 - Never commit credentials, populated environment files, real candidate data, resumes, or secrets.

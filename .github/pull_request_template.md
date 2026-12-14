@@ -1,3 +1,5 @@
+<!-- After every push, give the user a completed copy of this handoff in chat. Keep results factual and identify checks that are still pending. -->
+
 ## 1. Summary
 
 What changed and why?
