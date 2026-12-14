@@ -29,7 +29,7 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - Then the dialog closes, the selector shows the persisted stage, and no API request or database write is made.
 - When saving fails
 - Then the last persisted stage is shown, the dialog explains whether data needs refreshing, and HR can retry without creating duplicate history events.
-- The dialog receives initial focus, keeps keyboard focus inside, and supports Escape and Cancel. When it closes, focus returns to the triggering stage selector if that selector is still visible; if filtering removes it or a responsive layout change hides it, focus moves to the persistent stage filter.
+- The dialog receives initial focus, keeps keyboard focus inside, and supports Escape and Cancel. When it closes, focus returns to the triggering stage selector if that selector is still enabled and visible; if filtering removes it, a responsive layout change hides it, or stale data disables it, focus moves to the persistent stage filter.
 
 ## Preserve applications across roles
 
@@ -61,6 +61,7 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - Every reuse review references the same candidate as its triggering application.
 - An application can have no more than one reuse-review record.
 - Invalid enum values and invalid reviewer/status combinations are rejected by shared validation or database constraints.
+- Applying migrations to a database created with the initial schema preserves existing role applications and gives each a valid initial stage-history event, so API reads continue to satisfy the current contract.
 
 ## Deferred integration verification
 

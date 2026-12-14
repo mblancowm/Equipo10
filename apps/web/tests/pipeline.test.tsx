@@ -368,6 +368,52 @@ test('reports a lost API connection and reloads the saved value after reconnecti
   expect(document.querySelector('[role="dialog"]')).toBeNull()
 })
 
+test('returns focus to the stage filter when a stale stage dialog is canceled', async () => {
+  await settle()
+  await act(async () => button('Role pipeline').click())
+  const applicationId = 'application-sample-016'
+  const stage = document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)!
+  const filter = document.querySelector<HTMLSelectElement>('select[aria-label="Filter by stage"]')!
+  const previous = stage.value
+  const next = Array.from(stage.options).map((option) => option.value).find((value) => value !== previous)!
+  const initial = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
+  const apiFetch = globalThis.fetch
+  let rejectPendingPatch: (() => void) | undefined
+  let rejectPendingGets: (() => void)[] = []
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH' && String(input).includes(`/role-applications/${applicationId}`)) {
+      return new Promise<Response>((_resolve, reject) => { rejectPendingPatch = () => reject(new Error('offline')) })
+    }
+    return new Promise<Response>((_resolve, reject) => { rejectPendingGets.push(() => reject(new Error('offline'))) })
+  }) as typeof fetch
+  try {
+    await act(async () => { stage.value = next; stage.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await act(async () => button('Confirm stage change', dialog).click())
+    await settle()
+    rejectPendingPatch?.()
+    await settle()
+    const requests = rejectPendingGets
+    rejectPendingGets = []
+    await act(async () => requests.forEach((reject) => reject()))
+    await settle()
+    const failedDialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(failedDialog.textContent).toContain('Refresh saved data')
+    expect(stage.disabled).toBe(true)
+    await act(async () => button('Cancel', failedDialog).click())
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(filter)
+    const stored = sqlite.query('SELECT stage, stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage: string; stage_history_json: string }
+    expect(stored.stage).toBe(previous)
+    expect(stored.stage_history_json).toBe(initial.stage_history_json)
+  } finally { globalThis.fetch = apiFetch }
+  await act(async () => button('Refresh data').click())
+  await settle()
+  expect(document.querySelector<HTMLSelectElement>(`select[aria-label="Stage for ${applicationId}"]`)?.disabled).toBe(false)
+})
+
 test('does not offer a retry when the PATCH commits but its response is lost', async () => {
   await act(async () => button('Role pipeline').click())
   const applicationId = 'application-sample-001'

@@ -20,7 +20,7 @@ Outcomes: Selected, Not selected, Withdrawn, or empty until recorded. Stage and 
 
 Track every application with a Final interview event. Reuse review requires Screening passed and Final interview in the history and outcome Not selected. Pending, Approved, and Not approved decisions are separate from application outcomes.
 
-Changing an application's stage opens an accessible confirmation dialog showing the synthetic profile ID, role, department, current stage, and proposed stage. Confirm saves one stage update and one history event. Cancel or Escape closes the dialog without writing. If saving fails, the UI keeps the last persisted stage and offers a safe retry or refresh path.
+Changing an application's stage opens an accessible confirmation dialog showing the synthetic profile ID, role, department, current stage, and proposed stage. Confirm saves one stage update and one history event. Cancel or Escape closes the dialog without writing. If saving fails, the UI keeps the last persisted stage and offers a safe retry or refresh path. When saved data cannot be refreshed, stage controls are disabled; canceling returns focus to the persistent stage filter.
 
 ## Access and prototype limits
 
