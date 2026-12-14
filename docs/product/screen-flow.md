@@ -25,3 +25,7 @@ Changing an application's stage opens an accessible confirmation dialog showing 
 ## Access and prototype limits
 
 The intended user is HR/recruiting with company SSO. SSO, source-system integration, and production retention/access policy are not implemented. The local API accepts an unverified training reviewer ID; it does not identify an authenticated user. Admin and hiring-manager screens are out of scope. The local database uses fabricated data only.
+
+## Verified walkthrough — 2026-12-14
+
+On the post-PR #15 `origin/main` code, a fresh synthetic SQLite fixture was used to search for a source profile, create a separate application, confirm its stage changes, record an outcome separately, request and approve a training review, and create a future application in another department. Reloading the page and restarting the API against the same database preserved both applications, their separate histories, the outcome, and the review. Detailed commands, record counts, keyboard results, and remaining limits are in `docs/qa/validation-matrix.md`.

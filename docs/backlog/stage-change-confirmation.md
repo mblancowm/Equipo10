@@ -1,5 +1,6 @@
 # Confirm stage changes before saving
 
+- **Status:** Implemented and merged in PR #15; revalidated against post-merge `origin/main` on 2026-12-14.
 - **Backlog item:** This document
 - **Acceptance reference:** `docs/qa/acceptance.md#confirm-a-stage-change`
 
@@ -14,6 +15,14 @@ Require an explicit confirmation before changing an application's stage in eithe
 - A failed save keeps the latest persisted state, explains when a refresh is needed, and provides a safe retry path.
 - The dialog has accessible dialog semantics, a useful initial focus, keyboard focus containment, Escape/Cancel support, and restores focus to the selector.
 - The same behavior is used from desktop table and compact-card selectors; verification uses fabricated records only.
+
+## Post-merge QA finding — closed
+
+- **Severity:** P3 UX
+- **Reproduction:** Confirm a stage change, then navigate to Source profiles before another API operation.
+- **Expected:** The stage-save success status is cleared when leaving the view that produced it; the persisted stage and history remain unchanged, and error/recovery messages remain available.
+- **Observed:** “Stage and history saved.” remained visible on Source profiles after navigation.
+- **Correction:** Success-only feedback now clears on view navigation. API errors remain visible. The frontend regression test confirms the old success status is not shown on the next view.
 
 ## Open product question
 

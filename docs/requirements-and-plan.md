@@ -30,7 +30,7 @@ The local implementation contains SQLite and Drizzle persistence, a synthetic fi
 ## Next implementation sequence
 
 1. Use `docs/qa/validation-matrix.md` as the live evidence ledger. Automated API/UI tests, typecheck, and web build have passed locally; the matrix records their scope and current limits.
-2. Complete the outstanding browser checks: keyboard navigation, narrow/wide layouts, and the real browser recovery path. Record evidence and defects in the matrix.
+2. The implementer has completed the browser checks for keyboard navigation, narrow/wide layouts, API recovery, and the synthetic end-to-end flow; see the dated evidence in `docs/qa/validation-matrix.md`. A platform screen-reader pass remains pending.
 3. Have a teammate who did not implement the app follow `docs/delivery/handoff.md` without oral help, then record the outcome and demo observations in `docs/delivery/demo.md`.
-4. Confirm the GitHub Actions result on the pull request. The workflow is configured, but its remote run is not evidenced until GitHub reports a result.
+4. PR #15's required GitHub Actions check passed before merge. Confirm and record the remote result for each subsequent pull request.
 5. Before any real-data integration, resolve the HR and security decisions in the boundaries above, including authenticated reviewer attribution. Historical planning/review activity from earlier training weeks cannot be recreated; apply `skills/candidate-pipeline-workflow.md` to future work.
