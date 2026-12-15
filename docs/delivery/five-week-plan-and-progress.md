@@ -780,9 +780,9 @@ This update supersedes the older point-in-time statuses below where new evidence
 |---|---|---|
 | 1 — Discover, plan, design | Mostly complete | Product scope, architecture, data model, contracts, acceptance criteria, and a project-specific workflow exist. Team agreement on the workflow and orientation evidence remain pending. |
 | 2 — Develop and build | Partial | API, SQLite, shared contracts, and UI are integrated. Automated checks now pass locally; CI is configured. Historical AI plans, ticket-by-ticket evidence, and reviews from prior work cannot be reconstructed. |
-| 3 — Integrate and build | Verified for the local training flow | PR #18 is merged at `4cbd1cc`. Cycle 2 rebuilt a separate fixture twice, completed the synthetic UI/API/SQLite review flow, and confirmed persistence after reload and API recovery; see `docs/qa/validation-matrix.md`. |
-| 4 — Integrate and validate | One full clean post-merge audit completed; one more is required for closure | The stage-confirmation and failure-recovery behavior passed in the visible browser; migration/setup and relationship checks passed; no new reproducible defect was found in cycle 2. A second full audit from the next updated `origin/main`, a narrow browser viewport, and a platform screen-reader pass remain. |
-| 5 — Demonstrate | Partial | Demo script and handoff exist. A teammate who did not implement the app still needs to repeat the handoff, and an observer needs to complete the demo log. Screenshot evidence from cycle 2 was inline only and could not be archived. |
+| 3 — Integrate and build | Verified for the local training flow | PR #19 is merged at `8fd0501`. Cycle 3 rebuilt a separate fixture, completed the synthetic UI/API/SQLite review flow, and confirmed persistence after reload and API recovery; see `docs/qa/validation-matrix.md`. |
+| 4 — Integrate and validate | Two consecutive full clean post-merge audits completed | Cycles 2 and 3 passed migration/setup, relationship and integrity checks, visible browser QA, and recovery checks without a new reproducible defect. Cycle 3 covered compact cards at 390×844 and the wide table. A platform screen-reader pass remains pending. |
+| 5 — Demonstrate | Partial | Demo script and handoff exist. A teammate who did not implement the app still needs to repeat the handoff, and an observer needs to complete the demo log. Screenshots from cycles 2 and 3 were inline only and could not be archived. |
 
 ### Automated checks and data evidence
 
@@ -794,16 +794,20 @@ This update supersedes the older point-in-time statuses below where new evidence
 | `bun run --filter @equipo10/web build` | Passed | Vite client and server builds completed after a permitted retry for a transient-file permission error. |
 | `DATABASE_PATH=<isolated-temp-file> bun run --filter @equipo10/api db:setup` (twice) | Passed | Both runs reported 16 fabricated profiles, 16 applications, and 4 reviews. |
 | Post-walkthrough SQLite checks | Passed | 16 profiles, 18 applications, and 5 reviews; no orphan/mismatched/duplicate review relationships, no foreign-key violations, and integrity check `ok`. |
-| GitHub Actions | PR #18 merged at `4cbd1cc`; required Quality check passed before merge | Workflow covers typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+| GitHub Actions | PR #19 merged at `8fd0501`; required Quality check passed before merge | Workflow covers typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+
+Cycle 3 from PR #19 main (`8fd0501`) repeated `bun run test` (12 tests, 165 expectations), `bun run typecheck`, `bun run --filter @equipo10/web build`, and `git diff --check`; all passed. The QA agent ran database setup twice in an isolated file, each time reporting 16 profiles, 16 applications, and 4 reviews. The visible walkthrough database ended with 16 profiles, 18 applications, and 5 reviews, with no orphan relationships or foreign-key errors and integrity check `ok`. PR #19's required Quality check passed before merge.
 
 The cycle 2 browser flow used the visible in-app browser at 1265×712 with fabricated records. It covered search/filter and empty state, stage confirmation and cancellation, source-profile read-only behavior, separate future-role application creation, outcome/review, API failure/recovery, retry, and persistence after reload. The browser was not resized to a narrow viewport in this cycle; the platform screen reader was not tested. Screenshots appeared inline but could not be archived.
+
+The cycle 3 browser flow used the compact-card layout at 390×844 and the reset wide viewport. It covered empty search, stage filtering, accessible stage confirmation with Escape cancellation, source-profile linking, separate future-role creation after synthetic approval, offline save failure, API restart, refresh/retry, and persistence after reload. Screenshots appeared inline but could not be archived; a platform screen reader was not tested.
 
 ### Remaining human checks
 
 | Check | Owner / next action |
 |---|---|
 | Independent browser flow and screen-reader pass | Frontend/QA teammate: repeat `docs/qa/frontend-test-plan.md`, check a narrow viewport and stage focus after resize, and add observed results to `docs/qa/validation-matrix.md`. |
-| Second clean recursive audit | Audit owner: fetch the next `origin/main`, run a complete cycle, and update the validation matrix; cycle 2 is the first clean cycle after PR #18. |
+| Recursive audit closure | Two consecutive clean audits are documented in the validation matrix. The next action is to continue using that ledger for later changes; no third code-audit cycle is currently required. |
 | Independent clone and handoff | Teammate who did not implement the app: follow `docs/delivery/handoff.md` without oral help and record setup, small task, and verification explanation. |
 | Demo timing and confusing steps | Presenter/observer: fill the log in `docs/delivery/demo.md`. |
 | SSO, reviewer identity, access, retention, consent, cross-department sharing | HR/security policy owner: decide before any real candidate data is considered. Keep this app synthetic-only meanwhile. |
@@ -812,7 +816,7 @@ Historical planning/review evidence from earlier weeks is not recreated or backf
 
 ## Initial Repository Progress Evaluation — baseline 2026-12-11
 
-The detailed item-by-item tables below preserve the original assessment at commit `5deb6ad`. Treat them as historical baseline evidence; the current status is the 2026-12-11 update above.
+The detailed item-by-item tables below preserve the original assessment at commit `5deb6ad`. Treat them as historical baseline evidence; the current status is in the 2026-12-14 update above.
 
 ### Snapshot and interpretation
 

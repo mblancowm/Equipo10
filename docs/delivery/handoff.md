@@ -38,8 +38,8 @@ See docs/qa/validation-matrix.md for criterion-to-test mapping, recent commands,
 ## Known open checks
 
 - A teammate who did not implement the flow must complete the clean-clone steps above without oral help and record the outcome.
-- On 2026-12-14, the implementer completed the synthetic browser flow, keyboard focus/Escape, and API failure/recovery checks from PR #18 merge `4cbd1cc`; see `docs/qa/validation-matrix.md`. A narrow browser viewport and platform screen-reader check remain pending for the latest cycle.
-- PR #18 is merged as `4cbd1cc`; its required Quality check passed before merge. Cycle 2 found no new reproducible defect; one further full post-merge audit remains.
+- On 2026-12-14, the implementer completed two consecutive synthetic post-merge audits. Cycle 3 started from PR #19 merge `8fd0501` and checked the compact-card layout at 390×844, wide table, keyboard focus/Escape, API failure/recovery, and SQLite persistence; see `docs/qa/validation-matrix.md`. A platform screen-reader pass and independent teammate walkthrough remain pending.
+- PR #19 is merged as `8fd0501`; its required Quality check passed before merge. Cycles 2 and 3 found no new reproducible defect. The recursive audit closure criterion is met; human handoff, demo observation, and HR/security policy decisions remain follow-up work.
 - Fill in the observation log after a demo in docs/delivery/demo.md.
 - Historical AI planning/review evidence from earlier weeks is not available; use the project workflow skill on future work and record the review in the PR.
 
