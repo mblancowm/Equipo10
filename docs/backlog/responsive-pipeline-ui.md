@@ -10,7 +10,7 @@ Keep application details and actions readable when a full-width table does not f
 ## Acceptance
 
 - Role applications switch to a card layout when the viewport cannot comfortably show the full table.
-- Source profiles switch to cards before their table can cause page-level horizontal overflow.
+- Source profiles switch to cards through a 1480px viewport so the persistent sidebar cannot leave table actions clipped or hidden behind an inner horizontal scroll. If an action in either layout has keyboard focus during a resize, keep that layout available and suppress the duplicate until focus leaves it.
 - The model, API, UI, and search use the fabricated candidate ID and do not store or expose candidate names.
 - Each card exposes the candidate reference, role and department, current stage, stage history, outcome, future-role review state, unscored skills, and last-updated time.
 - Expanding stage history does not create an excessively tall table row or card.
