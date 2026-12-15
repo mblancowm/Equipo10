@@ -9,11 +9,10 @@ This is the working training-MVP data model for review with the team. Use fabric
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
 | candidateId | string | Yes | Stable identifier from the synthetic/source profile |
-| displayName | string | No | Display name for a fabricated training profile |
 | sourceChannel | string | Yes | Referral or another source channel |
 | skills | string array | No | Descriptive, unscored skills |
 
-The training model allows optional fabricated display names, but excludes real candidate data, contact details, resumes, and interview notes. Production profile fields require an access and retention review.
+Candidate names are not stored in this model. The API and UI identify each synthetic source profile by candidateId. The model also excludes real candidate data, contact details, resumes, and interview notes.
 
 ## RoleApplication
 
@@ -71,4 +70,4 @@ The deterministic fixture contains 16 fabricated profiles, 16 applications, and 
 
 ## SQLite representation
 
-Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. Migration 0003 adds an optional display name; existing profiles and applications remain intact. Migration 0004 backfills one initial stage-history event for legacy applications whose history is empty, preserving their current stage and update timestamp. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.
+Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. Migration 0003 historically added an optional display-name column. Migration 0004 backfills one initial stage-history event for legacy applications whose history is empty, preserving their current stage and update timestamp. Migration 0005 removes the display-name column from local databases; the current schema, API, and fixture do not store candidate names. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.

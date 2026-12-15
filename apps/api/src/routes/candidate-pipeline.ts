@@ -125,7 +125,6 @@ function parseCandidateProfile(
 ): CandidateProfile {
   return candidateProfileSchema.parse({
     candidateId: row.candidateId,
-    ...(row.displayName === null ? {} : { displayName: row.displayName }),
     sourceChannel: row.sourceChannel,
     ...(row.skillsJson === null ? {} : { skills: JSON.parse(row.skillsJson) }),
   })
@@ -248,7 +247,6 @@ function profileMatches(
   )
   const haystack = [
     profile.candidateId,
-    ...(profile.displayName ? [profile.displayName] : []),
     profile.sourceChannel,
     ...(profile.skills ?? []),
     ...linkedApplications.flatMap((application) => [
@@ -269,7 +267,6 @@ function applicationMatches(
     application.role,
     application.department,
     profile.candidateId,
-    ...(profile.displayName ? [profile.displayName] : []),
     profile.sourceChannel,
     ...(profile.skills ?? []),
   ]

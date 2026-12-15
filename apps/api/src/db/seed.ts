@@ -62,7 +62,6 @@ const seedFixture = sqlite.transaction(() => {
     db.insert(candidateProfiles)
       .values({
         candidateId: profile.candidateId,
-        displayName: profile.displayName ?? null,
         sourceChannel: profile.sourceChannel,
         skillsJson:
           profile.skills === undefined ? null : JSON.stringify(profile.skills),
@@ -70,7 +69,6 @@ const seedFixture = sqlite.transaction(() => {
       .onConflictDoUpdate({
         target: candidateProfiles.candidateId,
         set: {
-          displayName: profile.displayName ?? null,
           sourceChannel: profile.sourceChannel,
           skillsJson:
             profile.skills === undefined ? null : JSON.stringify(profile.skills),

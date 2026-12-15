@@ -8,6 +8,9 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - When an HR user links it to a role and department
 - Then the application starts at Added to role with an initial history event and null outcome.
 - The source profile is unchanged.
+- Candidate names are not stored in the source-profile model or returned by the API; the UI and search use the fabricated candidate ID.
+- Search uses the candidate ID and operational fields such as source, role, department, and unscored skills.
+- At narrow widths, profile details, review eligibility, and the available action remain readable without horizontal page scrolling.
 
 ## Record stage and outcome separately
 
