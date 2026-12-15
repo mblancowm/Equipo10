@@ -2,6 +2,18 @@
 
 These criteria define the working training-MVP flow. Fixtures and tests must use fabricated data only.
 
+## Navigate between workspace sections
+
+- At mobile widths, all workspace sections remain fully labeled and reachable without horizontal scrolling.
+- Keyboard focus remains visible on each navigation control, and selecting a section shows its corresponding screen.
+
+## Choose an appearance
+
+- On first visit, the app follows the operating system's light or dark appearance.
+- An accessible control lets a person switch between light and dark without changing the system setting.
+- A manual appearance choice persists after reload and can be cleared to follow the system again.
+- Text, controls, badges, and keyboard focus remain readable in both appearances.
+
 ## Link an existing source profile
 
 - Given a profile supplied by the source
@@ -21,6 +33,7 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - When HR records an outcome, the outcome changes without changing stage.
 - Valid stages are Added to role, Initial screening, Screening passed, Interview, Final interview, and Decision.
 - Valid outcomes are Selected, Not selected, Withdrawn, and null until entered.
+- The full selected outcome label remains readable in the desktop pipeline table.
 
 ### Confirm a stage change
 
