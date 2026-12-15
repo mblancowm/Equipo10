@@ -84,6 +84,31 @@ test('guards the source-profile breakpoint and focus-preserving layout fallbacks
   expect(stylesheet).toMatch(/\.profiles-table-box:has\(\+\s*\.profile-cards:focus-within\)\s*\{\s*display:\s*none\s*;/)
 })
 
+test('scrolls a focused source-profile table action into view after resize', async () => {
+  await settle()
+  await act(async () => button('Source profiles').click())
+  const roleSelect = document.querySelector<HTMLSelectElement>('#profile-role-select')!
+  await act(async () => { roleSelect.value = '0'; roleSelect.dispatchEvent(new domWindow.Event('change', { bubbles: true })) })
+  const table = document.querySelector('.profiles-table-box')!
+  const action = button('Link to role', table)
+  const originalScrollIntoView = action.scrollIntoView
+  let options: ScrollIntoViewOptions | undefined
+  action.scrollIntoView = (value) => { options = value }
+
+  try {
+    await act(async () => {
+      action.focus()
+      expect(document.activeElement === action).toBe(true)
+      domWindow.dispatchEvent(new domWindow.Event('resize'))
+    })
+    expect(document.activeElement === action).toBe(true)
+    expect(options).toEqual({ block: 'nearest', inline: 'nearest' })
+  } finally {
+    action.scrollIntoView = originalScrollIntoView
+    await act(async () => button('Role pipeline').click())
+  }
+})
+
 test('renders compact role application cards with stage and outcome controls', async () => {
   await settle()
   const card = document.querySelector<HTMLElement>('.pipeline-cards .pipeline-card')

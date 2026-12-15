@@ -196,6 +196,17 @@ export default function Page() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    function revealFocusedProfileControl() {
+      const focused = document.activeElement
+      if (!(focused instanceof HTMLElement) || !focused.closest('.profiles-table-box')) return
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+
+    window.addEventListener('resize', revealFocusedProfileControl)
+    return () => window.removeEventListener('resize', revealFocusedProfileControl)
+  }, [])
+
   async function refresh() {
     setLoading(true)
     try {
