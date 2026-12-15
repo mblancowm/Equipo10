@@ -71,4 +71,4 @@ The deterministic fixture contains 16 fabricated profiles, 16 applications, and 
 
 ## SQLite representation
 
-Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. Migration 0003 adds an optional display name; existing profiles and applications remain intact. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.
+Migration 0001 creates candidate_profiles and role_applications. Migration 0002 adds department and serialized stage history and creates future_role_reviews. Migration 0003 adds an optional display name; existing profiles and applications remain intact. Migration 0004 backfills one initial stage-history event for legacy applications whose history is empty, preserving their current stage and update timestamp. The seed serializes skills and stage history as JSON text. SQLite is the current working training-MVP choice; production hosting remains undecided.

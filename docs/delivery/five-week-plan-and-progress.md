@@ -780,31 +780,32 @@ This update supersedes the older point-in-time statuses below where new evidence
 |---|---|---|
 | 1 — Discover, plan, design | Mostly complete | Product scope, architecture, data model, contracts, acceptance criteria, and a project-specific workflow exist. Team agreement on the workflow and orientation evidence remain pending. |
 | 2 — Develop and build | Partial | API, SQLite, shared contracts, and UI are integrated. Automated checks now pass locally; CI is configured. Historical AI plans, ticket-by-ticket evidence, and reviews from prior work cannot be reconstructed. |
-| 3 — Integrate and build | Automated setup and synthetic persistence flow verified | PR #16's merged evidence records clean-clone setup and local checks. The 2026-12-14 audit rebuilt a separate fixture twice, completed the UI/API/SQLite review flow, and confirmed state after page reload and API restart; see `docs/qa/validation-matrix.md`. |
-| 4 — Integrate and validate | In progress | The post-merge walkthrough found a P2 focus-return gap when filtering removed a row or responsive layout hid the trigger. Regressions and the fix are on `nv/stage-focus-fallback`; 10 tests / 155 expectations, typecheck, and web build pass locally. Independent review passed; PR CI, browser-level resize, and screen-reader checks remain. |
-| 5 — Demonstrate | Partial | Demo script and handoff exist. PR #16 is merged; an independent teammate handoff, observed demo, PR #17 remote checks, and screen-reader pass remain. |
+| 3 — Integrate and build | Verified for the local training flow | PR #18 is merged at `4cbd1cc`. Cycle 2 rebuilt a separate fixture twice, completed the synthetic UI/API/SQLite review flow, and confirmed persistence after reload and API recovery; see `docs/qa/validation-matrix.md`. |
+| 4 — Integrate and validate | One full clean post-merge audit completed; one more is required for closure | The stage-confirmation and failure-recovery behavior passed in the visible browser; migration/setup and relationship checks passed; no new reproducible defect was found in cycle 2. A second full audit from the next updated `origin/main`, a narrow browser viewport, and a platform screen-reader pass remain. |
+| 5 — Demonstrate | Partial | Demo script and handoff exist. A teammate who did not implement the app still needs to repeat the handoff, and an observer needs to complete the demo log. Screenshot evidence from cycle 2 was inline only and could not be archived. |
 
 ### Automated checks and data evidence
 
 | Check | Result | Scope / limit |
 |---|---|---|
-| `bun install --no-save --frozen-lockfile` in a clean local clone | Passed | Installed 111 packages from the lockfile. |
-| `bun run --filter @equipo10/api db:setup` in a clean local clone | Passed | Applied migrations and seeded 16 fabricated profiles, 16 applications, and 4 reviews. |
-| `bun run test` on the merged baseline clean clone | Passed | 6 tests, 0 failures, 51 expectations at that point. |
-| `bun run test` on `nv/stage-focus-fallback` | Passed | 10 tests, 0 failures, 155 expectations; includes stage focus regressions for filtered and hidden triggers. |
-| `bun run typecheck` and `bun run --filter @equipo10/web build` | Passed on `nv/stage-focus-fallback` | API, contracts, and web typechecks passed; Vite client and server builds completed. |
-| Setup repeatability | Passed | Re-running `db:setup` against a separate fresh synthetic database kept counts at 16 profiles, 16 applications, and 4 reviews. |
-| GitHub Actions | PR #16 passed and merged; PR #17 pending | `.github/workflows/quality.yml` checks typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+| `bun install --no-save --frozen-lockfile` in the isolated cycle 2 worktree | Passed | Installed 111 packages from the committed lockfile. |
+| `bun run test` on PR #18 merged baseline | Passed | 12 tests, 0 failures, 165 expectations. |
+| `bun run typecheck` | Passed | API, contracts, and web workspaces completed. |
+| `bun run --filter @equipo10/web build` | Passed | Vite client and server builds completed after a permitted retry for a transient-file permission error. |
+| `DATABASE_PATH=<isolated-temp-file> bun run --filter @equipo10/api db:setup` (twice) | Passed | Both runs reported 16 fabricated profiles, 16 applications, and 4 reviews. |
+| Post-walkthrough SQLite checks | Passed | 16 profiles, 18 applications, and 5 reviews; no orphan/mismatched/duplicate review relationships, no foreign-key violations, and integrity check `ok`. |
+| GitHub Actions | PR #18 merged at `4cbd1cc`; required Quality check passed before merge | Workflow covers typecheck, tests, and web build on PRs to `main` and pushes to `main`. |
+
+The cycle 2 browser flow used the visible in-app browser at 1265×712 with fabricated records. It covered search/filter and empty state, stage confirmation and cancellation, source-profile read-only behavior, separate future-role application creation, outcome/review, API failure/recovery, retry, and persistence after reload. The browser was not resized to a narrow viewport in this cycle; the platform screen reader was not tested. Screenshots appeared inline but could not be archived.
 
 ### Remaining human checks
 
 | Check | Owner / next action |
 |---|---|
-| Independent browser flow and screen-reader pass | Frontend/QA teammate: repeat `docs/qa/frontend-test-plan.md`, verify stage focus after filter/resize, and add observed results to `docs/qa/validation-matrix.md`. |
-| Keyboard navigation and viewport checks | Frontend/QA teammate: record browser, viewport, keyboard path, result, and any screen-reader findings in the validation matrix. |
+| Independent browser flow and screen-reader pass | Frontend/QA teammate: repeat `docs/qa/frontend-test-plan.md`, check a narrow viewport and stage focus after resize, and add observed results to `docs/qa/validation-matrix.md`. |
+| Second clean recursive audit | Audit owner: fetch the next `origin/main`, run a complete cycle, and update the validation matrix; cycle 2 is the first clean cycle after PR #18. |
 | Independent clone and handoff | Teammate who did not implement the app: follow `docs/delivery/handoff.md` without oral help and record setup, small task, and verification explanation. |
 | Demo timing and confusing steps | Presenter/observer: fill the log in `docs/delivery/demo.md`. |
-| Remote CI | Repository maintainer: inspect and record the GitHub Actions check on the PR. |
 | SSO, reviewer identity, access, retention, consent, cross-department sharing | HR/security policy owner: decide before any real candidate data is considered. Keep this app synthetic-only meanwhile. |
 
 Historical planning/review evidence from earlier weeks is not recreated or backfilled. Use `skills/candidate-pipeline-workflow.md` for future changes and record human review in the implementing PR.
