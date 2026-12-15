@@ -1,6 +1,8 @@
+import '@fontsource-variable/ibm-plex-sans'
+
 export const brand = {
   name: 'Candidate Pipeline',
-  tagline: 'Local training workspace',
+  tagline: 'Hiring history and review',
 }
 
 export type IconName = 'pipeline' | 'profiles' | 'reviews' | 'info' | 'shield' | 'alert' | 'sun' | 'moon'

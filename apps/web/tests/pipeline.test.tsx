@@ -87,15 +87,43 @@ test('shows only synthetic profile IDs and searches by ID', async () => {
   await act(async () => button('Role pipeline').click())
 })
 
+test('removes environment banners while keeping action-specific safeguards visible', async () => {
+  await settle()
+  const bodyText = () => document.body.textContent ?? ''
+
+  for (const environmentNotice of [
+    'Synthetic training data',
+    'Local training · SSO not connected',
+    'Fabricated records · source profiles are read-only',
+    'Local training workspace',
+    'Training workspace',
+    'Local training database',
+  ]) {
+    expect(bodyText()).not.toContain(environmentNotice)
+  }
+  expect(bodyText()).toContain('Stage changes add a timestamped event.')
+
+  await act(async () => button('Source profiles').click())
+  expect(bodyText()).toContain('Profiles are read-only.')
+  expect(bodyText()).toContain('Linking creates a separate role application.')
+
+  await act(async () => button('Reuse review').click())
+  expect(bodyText()).toContain('Human decision only.')
+  expect(bodyText()).toContain('identity not authenticated')
+})
+
 test('guards the source-profile breakpoint and focus-preserving layout fallbacks', () => {
   const stylesheet = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
   const profileRules = Array.from(stylesheet.matchAll(/@media\s*\(max-width:\s*(\d+)px\)\s*\{([\s\S]*?)\n\}/g)).find((match) => match[2].includes('.profiles-table-box'))
+  const mobileRules = Array.from(stylesheet.matchAll(/@media\s*\(max-width:\s*(\d+)px\)\s*\{([\s\S]*?)\n\}/g)).find((match) => match[2].includes('.profiles-toolbar'))
 
   expect(profileRules?.[1]).toBe('1480')
   expect(profileRules?.[2]).toMatch(/\.profiles-table-box\s*\{\s*display:\s*none\s*;/)
   expect(profileRules?.[2]).toMatch(/\.profile-cards\s*\{\s*display:\s*grid\s*;/)
   expect(profileRules?.[2]).toMatch(/\.profiles-table-box:focus-within\s*\{\s*display:\s*block\s*;/)
   expect(profileRules?.[2]).toMatch(/\.profiles-table-box:focus-within\s*\+\s*\.profile-cards\s*\{\s*display:\s*none\s*;/)
+  expect(mobileRules?.[1]).toBe('620')
+  expect(mobileRules?.[2]).toMatch(/\.profiles-toolbar\s*>\s*\.field\s*\{\s*flex:\s*0 1 auto\s*;/)
   expect(stylesheet).toMatch(/\.profile-cards:focus-within\s*\{\s*display:\s*grid\s*;/)
   expect(stylesheet).toMatch(/\.profiles-table-box:has\(\+\s*\.profile-cards:focus-within\)\s*\{\s*display:\s*none\s*;/)
 })

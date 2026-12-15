@@ -21,6 +21,7 @@
       "name": "@equipo10/web",
       "dependencies": {
         "@equipo10/contracts": "workspace:*",
+        "@fontsource-variable/ibm-plex-sans": "5.3.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "vike": "^0.5.0",
@@ -90,6 +91,8 @@
     "@equipo10/contracts": ["@equipo10/contracts@workspace:packages/contracts"],
 
     "@equipo10/web": ["@equipo10/web@workspace:apps/web"],
+
+    "@fontsource-variable/ibm-plex-sans": ["@fontsource-variable/ibm-plex-sans@5.3.1", "", {}, "sha512-q1+RXYULMId4Bi579nef8g5v1frmpfniMguOQrVzENha/xDrXlwP2WNl6hkZuNm0lLfHKHIaxVpZX85TKnaoyw=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
