@@ -14,6 +14,14 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - A manual appearance choice persists after reload and can be cleared to follow the system again.
 - Text, controls, badges, and keyboard focus remain readable in both appearances.
 
+## Keep a consistent visual identity without environment banners
+
+- Workspace typography, color, spacing, separators, controls, cards, and navigation use a coherent visual system guided by the AI-First Learning Lab reference; the product keeps its own name and mark.
+- The interface does not repeat banners that only announce synthetic data, local training, or missing SSO.
+- Source-profile read-only behavior, separate role applications, future-role review eligibility, explicit human decisions, and the unauthenticated reviewer-ID limitation remain explained beside the relevant workflow or action.
+- At narrow and desktop widths, removing environment banners does not obscure workflow guidance, navigation, or controls.
+- Visual updates preserve the system-aware light/dark toggle, visible keyboard focus, and readable status treatments.
+
 ## Link an existing source profile
 
 - Given a profile supplied by the source

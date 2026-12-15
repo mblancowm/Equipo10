@@ -5,7 +5,7 @@
 
 ## Scope
 
-Keep application details and actions readable when a full-width table does not fit. Identify fabricated records by candidate ID only. Keep review eligibility, source-read-only status, synthetic-data status, and local-training/SSO status discoverable at every supported width.
+Keep application details and actions readable when a full-width table does not fit. Identify records by candidate ID only. Keep source-read-only behavior and human-review eligibility clear beside the relevant action, without persistent banners announcing synthetic data, local training, or missing SSO.
 
 ## Acceptance
 
@@ -15,7 +15,9 @@ Keep application details and actions readable when a full-width table does not f
 - Each card exposes the candidate reference, role and department, current stage, stage history, outcome, future-role review state, unscored skills, and last-updated time.
 - Expanding stage history does not create an excessively tall table row or card.
 - A profile that requires an approved review shows a concise status instead of a disabled primary action button.
-- Synthetic-data, local-training, SSO-not-connected, source-read-only, and human-review eligibility guidance remains available without collapsing at narrow widths.
+- Source-profile read-only behavior and human-review eligibility remain clear beside the relevant action without collapsing at narrow widths.
+- Synthetic-only data requirements remain in project guidance, seeds, fixtures, and tests rather than repeated environment banners in the app.
+- The reviewer decision form clearly discloses that reviewer identity is not authenticated.
 - Light and dark system themes retain readable text, controls, badges, and visible keyboard focus.
 - Source profiles remain read-only and all validation uses fabricated data.
 
