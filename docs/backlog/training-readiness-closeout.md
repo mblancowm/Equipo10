@@ -1,6 +1,6 @@
 # Close training readiness gaps
 
-- **Status:** In progress; PR #17 is merged. Cycle 6 fixes a legacy-database migration failure and stale-dialog focus loss; local checks, browser walkthrough, and independent review pass, with PR checks pending. Teammate handoff, screen-reader, demo, and policy checks remain.
+- **Status:** In progress; PR #18 is merged at `4cbd1cc`. Cycle 2 completed a full synthetic browser/API/SQLite audit from that main commit with passing local checks and no new reproducible defect. A second clean audit from the next updated `origin/main` is still required. Teammate handoff, platform screen-reader, demo, and HR/security policy checks remain.
 - **Backlog item:** This document
 - **Acceptance reference:** `docs/qa/acceptance.md`
 
@@ -29,6 +29,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Reproduced and fixed a stage-dialog focus gap when filtering removes the changed application or a responsive layout hides its selector; added regression coverage and updated the acceptance criterion.
 - Reproduced a 500 response after migrating an existing application from the initial schema because the added history default was empty. Added a forward-only backfill migration and a legacy-schema integration test.
 - Reproduced focus falling to the page body when a failed save and failed refresh leave the triggering selector disabled. Focus now falls back to the persistent stage filter, with automated and visible-browser coverage.
+- Completed a post-PR #18 synthetic end-to-end audit, including API failure/recovery, a separate future-role application, repeatable SQLite setup, and read-only relationship/integrity checks. Cycle 2 found no new reproducible code defect; the current evidence is in `docs/qa/validation-matrix.md`.
 
 ## Still requires a person or GitHub
 
@@ -36,7 +37,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Ask a team member who did not implement the flow to repeat the clean-clone handoff.
 - Complete a platform screen-reader pass and record the technology and results.
 - Complete the demo observation log in `docs/delivery/demo.md`.
-- PR #17 is merged as `3aca7a7`; its required Quality check and independent review passed. The current migration/focus fix passed independent review; required PR checks and normal merge remain.
+- PR #18 is merged as `4cbd1cc`; its required Quality check and independent review passed. Cycle 2's local tests, typecheck, web build, database checks, and visible synthetic walkthrough passed; a second full post-merge audit remains.
 - Obtain HR/security decisions on SSO, reviewer identity, access, retention, consent, and cross-department sharing before any real data is considered.
 - Historical AI planning/review evidence from weeks 1–2 cannot be recreated; follow the new workflow for future work.
 
@@ -46,5 +47,5 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 |---|---|---|
 | Frontend/QA teammate | Independently repeat the browser flow and test with a platform screen reader. | Browser/version, viewport, assistive technology, steps, observed result, and any defect in `docs/qa/validation-matrix.md`. |
 | Teammate who did not implement the app | Follow `docs/delivery/handoff.md` independently. | Whether setup, small task, and verification explanation succeeded; questions and follow-up owner. |
-| Repository review | Independently inspect the migration and focus fixes, then merge only after required checks pass and GitHub permits normal merge. | Review result, required check result, and merge commit in the validation matrix. |
+| Repository review | For the next coherent evidence or defect-fix change, independently inspect the final diff and merge only after required checks pass and GitHub permits normal merge. | Review result, required check result, and merge commit in the validation matrix. |
 | HR/security policy owner | Decide identity, access, reviewer attribution, retention, consent, and cross-department sharing before real data. | Approved policy decisions and owners; keep the app synthetic-only until then. |

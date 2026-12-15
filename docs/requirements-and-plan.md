@@ -29,8 +29,8 @@ The local implementation contains SQLite and Drizzle persistence, a synthetic fi
 
 ## Next implementation sequence
 
-1. Use `docs/qa/validation-matrix.md` as the live evidence ledger. Automated API/UI tests, typecheck, and web build have passed locally; the matrix records their scope and current limits.
-2. The implementer has completed the browser checks for keyboard navigation, narrow/wide layouts, API recovery, and the synthetic end-to-end flow; see the dated evidence in `docs/qa/validation-matrix.md`. A platform screen-reader pass remains pending.
+1. Use `docs/qa/validation-matrix.md` as the live evidence ledger. The post-PR #18 audit ran the API/UI tests (12 tests, 165 expectations), typecheck, web build, and SQLite integrity checks successfully; the matrix records their scope and limits.
+2. The cycle 2 visible browser pass covered keyboard navigation, API failure/recovery, and the synthetic end-to-end flow from `origin/main` at `4cbd1cc`. It did not perform a narrow browser resize or platform screen-reader pass; both remain pending.
 3. Have a teammate who did not implement the app follow `docs/delivery/handoff.md` without oral help, then record the outcome and demo observations in `docs/delivery/demo.md`.
-4. PR #16 is merged as `9f8e75f`; its final required Quality check passed on `0e609d9` after upgrading `actions/checkout` to `@v7`. The current validation matrix records post-merge findings and checks.
+4. PR #18 is merged as `4cbd1cc`; its required Quality check passed before merge. Cycle 2 found no new reproducible defect. Complete one more full audit from the next updated `origin/main` before closing the recursive audit goal.
 5. Before any real-data integration, resolve the HR and security decisions in the boundaries above, including authenticated reviewer attribution. Historical planning/review activity from earlier training weeks cannot be recreated; apply `skills/candidate-pipeline-workflow.md` to future work.

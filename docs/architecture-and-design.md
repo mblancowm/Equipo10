@@ -9,7 +9,7 @@ The local training app has a Bun workspace, Hono API, React/Vike frontend, share
 - Web: React + Vike; pipeline, source profiles, and reuse-review screens use the API.
 - API: Bun + Hono; exposes health, read-only profiles, application operations, and review operations.
 - Contracts: shared Zod schemas for profiles, applications, stage history, and future-role reviews.
-- Data: Drizzle over Bun SQLite for the local training MVP. Migration 0001 creates profiles/applications; 0002 adds application department/history and the future-role review table.
+- Data: Drizzle over Bun SQLite for the local training MVP. Migration 0001 creates profiles/applications; 0002 adds application department/history and the future-role review table; 0003 adds an optional display name; 0004 backfills initial stage history for legacy applications.
 - Source system: owns candidate profiles; connection and synchronization are not implemented.
 
 ## Data flow

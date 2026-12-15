@@ -38,8 +38,8 @@ See docs/qa/validation-matrix.md for criterion-to-test mapping, recent commands,
 ## Known open checks
 
 - A teammate who did not implement the flow must complete the clean-clone steps above without oral help and record the outcome.
-- The implementer completed the browser flow, keyboard focus/Escape, narrow and wide layout, and API restart checks on 2026-12-14; see `docs/qa/validation-matrix.md`. A platform screen-reader check remains pending.
-- PR #16 is merged as `9f8e75f`; the final required Quality check passed on `0e609d9` after upgrading `actions/checkout` to `@v7`. Check the validation matrix for later post-merge findings.
+- On 2026-12-14, the implementer completed the synthetic browser flow, keyboard focus/Escape, and API failure/recovery checks from PR #18 merge `4cbd1cc`; see `docs/qa/validation-matrix.md`. A narrow browser viewport and platform screen-reader check remain pending for the latest cycle.
+- PR #18 is merged as `4cbd1cc`; its required Quality check passed before merge. Cycle 2 found no new reproducible defect; one further full post-merge audit remains.
 - Fill in the observation log after a demo in docs/delivery/demo.md.
 - Historical AI planning/review evidence from earlier weeks is not available; use the project workflow skill on future work and record the review in the PR.
 

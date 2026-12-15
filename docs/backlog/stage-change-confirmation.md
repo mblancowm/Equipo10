@@ -27,3 +27,7 @@ Require an explicit confirmation before changing an application's stage in eithe
 ## Open product question
 
 The behavior of an already-approved future-role review after its triggering application is later edited remains unresolved. This change does not alter that policy or eligibility behavior.
+
+## Cycle 2 revalidation — 2026-12-14
+
+From the PR #18 merge (`4cbd1cc`), the visible synthetic walkthrough reconfirmed the dialog details, initial focus, keyboard containment, Escape/Cancel without writes, exactly one history event after confirmation, reload persistence, and offline failure recovery. When both save and refresh failed, Retry remained disabled until saved data was refreshed; Cancel returned focus to the persistent stage filter. SQLite inspection showed the failed attempt did not change the persisted stage or history. After API recovery and retry, the requested stage persisted with one new event. The platform screen reader and a browser-level narrow viewport were not checked in this cycle; see `docs/qa/validation-matrix.md`.
