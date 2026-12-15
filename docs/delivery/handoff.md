@@ -38,8 +38,8 @@ See docs/qa/validation-matrix.md for criterion-to-test mapping, recent commands,
 ## Known open checks
 
 - A teammate who did not implement the flow must complete the clean-clone steps above without oral help and record the outcome.
-- On 2026-12-14, the implementer completed two consecutive synthetic post-merge audits. Cycle 3 started from PR #19 merge `8fd0501` and checked the compact-card layout at 390×844, wide table, keyboard focus/Escape, API failure/recovery, and SQLite persistence; see `docs/qa/validation-matrix.md`. A platform screen-reader pass and independent teammate walkthrough remain pending.
-- PR #19 is merged as `8fd0501`; its required Quality check passed before merge. Cycles 2 and 3 found no new reproducible defect. The recursive audit closure criterion is met; human handoff, demo observation, and HR/security policy decisions remain follow-up work.
+- On 2026-12-14, the implementer completed two consecutive synthetic post-merge audits (cycles 2 and 3) and revalidated the next latest-main baseline in cycle 4. Cycle 3 started from PR #19 merge `8fd0501` and checked compact cards at 390×844, the wide table, keyboard focus/Escape, API failure/recovery, and SQLite persistence. Cycle 4 started from PR #20 merge `9346b53`; at 1280×720 it repeated source linking, stage confirmation, synthetic review approval, API recovery/retry, reload persistence, and read-only SQLite checks. No new reproducible defect was found. A platform screen-reader pass and independent teammate walkthrough remain pending; see `docs/qa/validation-matrix.md`.
+- The recursive audit closure criterion is met by the two consecutive clean full cycles, with cycle 4 confirming the result from newer `origin/main`. Human handoff, demo observation, and HR/security policy decisions remain follow-up work.
 - Fill in the observation log after a demo in docs/delivery/demo.md.
 - Historical AI planning/review evidence from earlier weeks is not available; use the project workflow skill on future work and record the review in the PR.
 
