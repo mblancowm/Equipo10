@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { act, createElement } from 'react'
+import { renderToString } from 'react-dom/server'
 
 let directory: string
 let sqlite: typeof import('../../api/src/db/database').sqlite
@@ -12,6 +13,9 @@ let container: HTMLElement
 let originalFetch: typeof fetch
 let originalDatabasePath: string | undefined
 let domWindow: Window
+let systemPrefersDark = true
+const systemThemeListeners = new Set<(event: MediaQueryListEvent) => void>()
+let PageComponent: typeof import('../pages/index/+Page').default
 
 beforeAll(async () => {
   directory = mkdtempSync(join(tmpdir(), 'equipo10-web-test-'))
@@ -25,10 +29,22 @@ beforeAll(async () => {
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => api.fetch(new Request(input, init))) as typeof fetch
 
   domWindow = new Window({ url: 'http://localhost:5173/' })
+  Object.defineProperty(domWindow, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      media: query,
+      get matches() { return query === '(prefers-color-scheme: dark)' && systemPrefersDark },
+      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => { systemThemeListeners.add(listener) },
+      removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => { systemThemeListeners.delete(listener) },
+      addListener: (listener: (event: MediaQueryListEvent) => void) => { systemThemeListeners.add(listener) },
+      removeListener: (listener: (event: MediaQueryListEvent) => void) => { systemThemeListeners.delete(listener) },
+    }),
+  })
   Object.assign(globalThis, { window: domWindow, document: domWindow.document, HTMLElement: domWindow.HTMLElement, Event: domWindow.Event, IS_REACT_ACT_ENVIRONMENT: true })
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: domWindow.navigator })
   const { createRoot } = await import('react-dom/client')
   const Page = (await import('../pages/index/+Page')).default
+  PageComponent = Page
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -82,6 +98,22 @@ test('guards the source-profile breakpoint and focus-preserving layout fallbacks
   expect(profileRules?.[2]).toMatch(/\.profiles-table-box:focus-within\s*\+\s*\.profile-cards\s*\{\s*display:\s*none\s*;/)
   expect(stylesheet).toMatch(/\.profile-cards:focus-within\s*\{\s*display:\s*grid\s*;/)
   expect(stylesheet).toMatch(/\.profiles-table-box:has\(\+\s*\.profile-cards:focus-within\)\s*\{\s*display:\s*none\s*;/)
+})
+
+test('keeps all workspace sections visible in the mobile navigation grid', () => {
+  const stylesheet = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  const mobileRules = Array.from(stylesheet.matchAll(/@media\s*\(max-width:\s*(\d+)px\)\s*\{([\s\S]*?)\n\}/g)).find((match) => match[1] === '620')
+
+  expect(stylesheet).toMatch(/html\s*\{\s*min-width:\s*min\(320px,\s*100%\);/)
+  expect(mobileRules?.[2]).toMatch(/\.side-nav\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[\s\S]*?overflow:\s*visible;/)
+  expect(mobileRules?.[2]).toMatch(/\.side-nav button\s*\{[\s\S]*?flex-direction:\s*column;[\s\S]*?width:\s*100%;[\s\S]*?min-width:\s*0;[\s\S]*?min-height:\s*72px;/)
+  expect(mobileRules?.[2]).toMatch(/\.side-nav button:focus-visible\s*\{[\s\S]*?outline:\s*3px solid var\(--focus\);/)
+})
+
+test('gives pipeline outcome labels room in the wide table', () => {
+  const stylesheet = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+
+  expect(stylesheet).toMatch(/\.pipeline-table \.outcome-select\s*\{\s*font-size:\s*14px;\s*padding-right:\s*20px;/)
 })
 
 test('scrolls a focused source-profile table action into view after resize', async () => {
@@ -495,4 +527,69 @@ test('does not offer a retry when the PATCH commits but its response is lost', a
     const afterClose = sqlite.query('SELECT stage_history_json FROM role_applications WHERE application_id = ?').get(applicationId) as { stage_history_json: string }
     expect(afterClose.stage_history_json).toBe(committed.stage_history_json)
   } finally { globalThis.fetch = originalFetch }
+})
+
+test('uses the system theme by default, persists a manual toggle, and can return to system', async () => {
+  await settle()
+  let toggle = document.querySelector<HTMLButtonElement>('button[aria-label="Toggle light and dark theme"]')!
+
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(toggle.textContent).toContain('Dark mode')
+  expect(toggle.textContent).toContain('System')
+  expect(document.documentElement.getAttribute('data-theme')).toBeNull()
+
+  await act(async () => toggle.click())
+  await settle()
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  expect(domWindow.localStorage.getItem('candidate-pipeline-theme')).toBe('light')
+
+  await act(async () => root.unmount())
+  const { createRoot } = await import('react-dom/client')
+  root = createRoot(container)
+  await act(async () => root.render(createElement(PageComponent)))
+  await settle()
+  toggle = document.querySelector<HTMLButtonElement>('button[aria-label="Toggle light and dark theme"]')!
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(toggle.textContent).toContain('Light mode')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  expect(domWindow.localStorage.getItem('candidate-pipeline-theme')).toBe('light')
+
+  await act(async () => button('Use system').click())
+  await settle()
+  expect(document.documentElement.getAttribute('data-theme')).toBeNull()
+  expect(domWindow.localStorage.getItem('candidate-pipeline-theme')).toBeNull()
+
+  systemPrefersDark = false
+  await act(async () => systemThemeListeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent)))
+  await settle()
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(toggle.textContent).toContain('Light mode')
+  expect(toggle.textContent).toContain('System')
+
+  await act(async () => toggle.click())
+  await settle()
+  expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  expect(domWindow.localStorage.getItem('candidate-pipeline-theme')).toBe('dark')
+  await act(async () => button('Use system').click())
+  await settle()
+  expect(document.documentElement.getAttribute('data-theme')).toBeNull()
+  expect(domWindow.localStorage.getItem('candidate-pipeline-theme')).toBeNull()
+})
+
+test('scopes system dark colors to the unoverridden theme and supports manual dark colors', () => {
+  const stylesheet = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+
+  expect(stylesheet).toMatch(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme\]\)/)
+  expect(stylesheet).toMatch(/:root\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark;/)
+})
+
+test('keeps the appearance control neutral until the system and saved preferences are resolved', () => {
+  const html = renderToString(createElement(PageComponent))
+
+  expect(html).toContain('aria-label="Appearance preference loading"')
+  expect(html).toContain('aria-busy="true"')
+  expect(html).toContain('Appearance')
+  expect(html).not.toContain('aria-pressed=')
+  expect(html).not.toContain('Toggle light and dark theme')
 })

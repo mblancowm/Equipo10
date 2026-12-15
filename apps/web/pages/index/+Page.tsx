@@ -20,8 +20,10 @@ import { brand, BrandMark, Icon, type IconName } from '../../src/brand'
 import '../../src/index.css'
 
 type View = 'pipeline' | 'profiles' | 'reviews'
+type ThemePreference = 'system' | 'light' | 'dark'
 type RoleChoice = { role: string; department: string }
 type Notice = { kind: 'success' | 'error'; message: string }
+const themeStorageKey = 'candidate-pipeline-theme'
 type StageChangeRequest = {
   applicationId: string
   candidateId: string
@@ -166,6 +168,9 @@ function profileReviewState(profile: CandidateProfileDetail) {
 
 export default function Page() {
   const [view, setView] = useState<View>('pipeline')
+  const [themePreference, setThemePreference] = useState<ThemePreference>('system')
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>('light')
+  const [themeReady, setThemeReady] = useState(false)
   const [data, setData] = useState<PipelineData | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -187,6 +192,45 @@ export default function Page() {
   const stageRefreshRef = useRef<HTMLButtonElement | null>(null)
   const stageRetryRef = useRef<HTMLButtonElement | null>(null)
   const stageSavingRef = useRef(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const updateSystemTheme = () => setSystemTheme(media.matches ? 'dark' : 'light')
+    updateSystemTheme()
+    media.addEventListener?.('change', updateSystemTheme)
+    if (!media.addEventListener) media.addListener(updateSystemTheme)
+
+    try {
+      const saved = window.localStorage.getItem(themeStorageKey)
+      if (saved === 'light' || saved === 'dark') {
+        setThemePreference(saved)
+        document.documentElement.setAttribute('data-theme', saved)
+      } else {
+        document.documentElement.removeAttribute('data-theme')
+      }
+    } catch {
+      // The app still follows the system theme when storage is unavailable.
+      document.documentElement.removeAttribute('data-theme')
+    }
+    setThemeReady(true)
+
+    return () => {
+      media.removeEventListener?.('change', updateSystemTheme)
+      if (!media.removeEventListener) media.removeListener(updateSystemTheme)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!themeReady) return
+    const root = document.documentElement
+    if (themePreference === 'system') {
+      root.removeAttribute('data-theme')
+      try { window.localStorage.removeItem(themeStorageKey) } catch {}
+      return
+    }
+    root.setAttribute('data-theme', themePreference)
+    try { window.localStorage.setItem(themeStorageKey, themePreference) } catch {}
+  }, [themePreference, themeReady])
 
   useEffect(() => {
     let active = true
@@ -321,6 +365,7 @@ export default function Page() {
 
   const disabled = busy || loading || stale
   const current = views.find((item) => item.id === view)!
+  const effectiveTheme = themePreference === 'system' ? systemTheme : themePreference
   const applications = data?.applications ?? []
   const search = query.trim().toLowerCase()
   const filteredApplications = applications.filter((app) => {
@@ -377,7 +422,23 @@ export default function Page() {
       <main className="main">
         <header className="topline">
           <div className="crumb">HR workspace <span aria-hidden="true">/</span> {current.label}</div>
-          <span className="access"><span className="status-dot" aria-hidden="true" />Local training · SSO not connected</span>
+          <div className="header-actions">
+            <div className="theme-controls">
+              {themeReady ? <>
+                <button className="theme-toggle" type="button" aria-label="Toggle light and dark theme" aria-pressed={effectiveTheme === 'dark'} onClick={() => setThemePreference(effectiveTheme === 'dark' ? 'light' : 'dark')}>
+                  <Icon name={effectiveTheme === 'dark' ? 'moon' : 'sun'} />
+                  <span>{effectiveTheme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+                  {themePreference === 'system' && <small>System</small>}
+                </button>
+                {themePreference !== 'system' && <button className="theme-system-button" type="button" onClick={() => setThemePreference('system')}>Use system</button>}
+              </> : <button className="theme-toggle theme-toggle-loading" type="button" aria-label="Appearance preference loading" aria-busy="true" disabled>
+                <Icon name="sun" />
+                <span>Appearance</span>
+                <small>Loading</small>
+              </button>}
+            </div>
+            <span className="access"><span className="status-dot" aria-hidden="true" />Local training · SSO not connected</span>
+          </div>
         </header>
         <div className="title-row">
           <div><div className="eyebrow">Candidate operations</div><h1>{current.label}</h1><p className="muted">{current.subtitle}</p></div>
