@@ -1,6 +1,6 @@
 # Close training readiness gaps
 
-- **Status:** Two consecutive full post-merge audits completed without a new reproducible defect. PR #19 is merged at `8fd0501`; cycle 3 verified the latest application code from that main commit. Independent teammate handoff, platform screen-reader, demo, and HR/security policy checks remain documented follow-up work.
+- **Status:** Two consecutive full post-merge audits (cycles 2 and 3) and a further latest-main revalidation (cycle 4) completed without a new reproducible defect. Cycle 4 started from PR #20 merge `9346b53`. Independent teammate handoff, platform screen-reader, demo, and HR/security policy checks remain documented follow-up work.
 - **Backlog item:** This document
 - **Acceptance reference:** `docs/qa/acceptance.md`
 
@@ -31,6 +31,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Reproduced focus falling to the page body when a failed save and failed refresh leave the triggering selector disabled. Focus now falls back to the persistent stage filter, with automated and visible-browser coverage.
 - Completed a post-PR #18 synthetic end-to-end audit, including API failure/recovery, a separate future-role application, repeatable SQLite setup, and read-only relationship/integrity checks. Cycle 2 found no new reproducible code defect; the current evidence is in `docs/qa/validation-matrix.md`.
 - Completed a second consecutive post-merge synthetic audit from PR #19 main (`8fd0501`), including compact and wide layouts, source-profile linking, human-review flow, API restart/retry, reload persistence, and read-only SQLite integrity checks. Cycle 3 found no new reproducible code defect; evidence is in `docs/qa/validation-matrix.md`.
+- Fetched the next latest main (`9346b53`, PR #20) and completed cycle 4 on an isolated branch and database. Repeated setup, source-profile linking, stage confirmation, review approval, separate future application, API failure/recovery, reload, responsive/keyboard evidence, and SQLite integrity checks found no new reproducible defect. See `docs/qa/validation-matrix.md` and `docs/product/screen-flow.md`.
 
 ## Still requires a person or GitHub
 
@@ -38,7 +39,7 @@ Close repository-level evidence and handoff gaps after the first API/frontend in
 - Ask a team member who did not implement the flow to repeat the clean-clone handoff.
 - Complete a platform screen-reader pass and record the technology and results.
 - Complete the demo observation log in `docs/delivery/demo.md`.
-- PR #19 is merged as `8fd0501`; its required Quality check passed. Cycles 2 and 3 passed local tests, typecheck, web build, repeatable database checks, and visible synthetic walkthroughs without new reproducible defects. The recursive code-audit closure criterion is met; the independent human and policy checks listed below remain.
+- PR #20 is merged as `9346b53`. Cycles 2 and 3 passed local tests, typecheck, web build, repeatable database checks, and visible synthetic walkthroughs without new reproducible defects; cycle 4 repeated those checks from this newer main baseline and also found no new reproducible defect. The recursive code-audit closure criterion is met. Independent human and policy checks listed below remain.
 - Obtain HR/security decisions on SSO, reviewer identity, access, retention, consent, and cross-department sharing before any real data is considered.
 - Historical AI planning/review evidence from weeks 1–2 cannot be recreated; follow the new workflow for future work.
 

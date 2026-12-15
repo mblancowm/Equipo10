@@ -30,3 +30,7 @@ The Reuse review screen marks this review no longer eligible and hides creation 
 ## Cycle 3 read-only recheck — 2026-12-14
 
 The isolated walkthrough database still had the clean seed state for `application-sample-001`: Interview, null outcome, no review, and four history events. A separate earlier manual-QA database still had the modified synthetic state: Final interview, Selected, an Approved review by `hr-synthetic-qa-01`, and 10 history events. Both were inspected read-only; neither record was changed. This confirms the mismatch is QA residue, not a seed or migration defect. The HR/product decision above remains open.
+
+## Cycle 4 read-only recheck — 2026-12-14
+
+The same earlier manual-QA database still contains the modified synthetic `application-sample-001`: Final interview, Selected, an Approved review by `hr-synthetic-qa-01`, and 10 history events. Its SQLite integrity check returned `ok`; the row was left unchanged. Cycle 4's separate freshly seeded walkthrough database kept the normal fixture isolated from this QA residue. The state is not seed data, and the HR/product decision above remains open.
