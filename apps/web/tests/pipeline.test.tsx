@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { act, createElement } from 'react'
@@ -69,6 +69,19 @@ test('shows only synthetic profile IDs and searches by ID', async () => {
   expect(document.querySelector('tbody')?.textContent).toContain('candidate-sample-016')
   await act(async () => { setValue.call(search, ''); search.dispatchEvent(new domWindow.Event('input', { bubbles: true })) })
   await act(async () => button('Role pipeline').click())
+})
+
+test('guards the source-profile breakpoint and focus-preserving layout fallbacks', () => {
+  const stylesheet = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  const profileRules = Array.from(stylesheet.matchAll(/@media\s*\(max-width:\s*(\d+)px\)\s*\{([\s\S]*?)\n\}/g)).find((match) => match[2].includes('.profiles-table-box'))
+
+  expect(profileRules?.[1]).toBe('1480')
+  expect(profileRules?.[2]).toMatch(/\.profiles-table-box\s*\{\s*display:\s*none\s*;/)
+  expect(profileRules?.[2]).toMatch(/\.profile-cards\s*\{\s*display:\s*grid\s*;/)
+  expect(profileRules?.[2]).toMatch(/\.profiles-table-box:focus-within\s*\{\s*display:\s*block\s*;/)
+  expect(profileRules?.[2]).toMatch(/\.profiles-table-box:focus-within\s*\+\s*\.profile-cards\s*\{\s*display:\s*none\s*;/)
+  expect(stylesheet).toMatch(/\.profile-cards:focus-within\s*\{\s*display:\s*grid\s*;/)
+  expect(stylesheet).toMatch(/\.profiles-table-box:has\(\+\s*\.profile-cards:focus-within\)\s*\{\s*display:\s*none\s*;/)
 })
 
 test('renders compact role application cards with stage and outcome controls', async () => {
