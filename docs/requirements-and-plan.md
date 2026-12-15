@@ -29,8 +29,8 @@ The local implementation contains SQLite and Drizzle persistence, a synthetic fi
 
 ## Next implementation sequence
 
-1. Use `docs/qa/validation-matrix.md` as the live evidence ledger. The post-PR #18 audit ran the API/UI tests (12 tests, 165 expectations), typecheck, web build, and SQLite integrity checks successfully; the matrix records their scope and limits.
-2. The cycle 2 visible browser pass covered keyboard navigation, API failure/recovery, and the synthetic end-to-end flow from `origin/main` at `4cbd1cc`. It did not perform a narrow browser resize or platform screen-reader pass; both remain pending.
+1. Use `docs/qa/validation-matrix.md` as the live evidence ledger. Cycles 2 and 3 passed the API/UI tests (12 tests, 165 expectations), typecheck, web build, and SQLite integrity checks; cycle 3 began from `origin/main` at `8fd0501`.
+2. Cycle 3 also checked the compact-card layout at 390×844, the wide table, keyboard navigation, API failure/recovery, and the synthetic end-to-end flow. Platform screen-reader validation remains pending.
 3. Have a teammate who did not implement the app follow `docs/delivery/handoff.md` without oral help, then record the outcome and demo observations in `docs/delivery/demo.md`.
-4. PR #18 is merged as `4cbd1cc`; its required Quality check passed before merge. Cycle 2 found no new reproducible defect. Complete one more full audit from the next updated `origin/main` before closing the recursive audit goal.
+4. PR #19 is merged as `8fd0501`; its required Quality check passed before merge. Cycles 2 and 3 are consecutive full audits from updated `origin/main` commits with no new reproducible defect; the recursive code-audit closure criterion is met. Continue to record any later teammate handoff, screen-reader, demo, or policy result in the validation matrix.
 5. Before any real-data integration, resolve the HR and security decisions in the boundaries above, including authenticated reviewer attribution. Historical planning/review activity from earlier training weeks cannot be recreated; apply `skills/candidate-pipeline-workflow.md` to future work.
