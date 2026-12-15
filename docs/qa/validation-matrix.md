@@ -1,8 +1,8 @@
 # Acceptance Validation Matrix
 
-- **Snapshot:** 2026-12-14
-- **Application base commit for the latest post-merge audit:** `9346b53` (PR #20 merge)
-- **Current audit branch:** `nv/audit-cycle-4` (latest-main synthetic browser/API/SQLite audit completed; no new reproducible defect found)
+- **Snapshot:** 2026-12-15
+- **Application base commit for the latest post-merge audit:** `9f0d335` (PR #23 merge)
+- **Current branch:** `nv/profile-focus-reveal` (source-profile keyboard-focus resize fix; validation recorded below)
 - **Backlog:** `docs/backlog/training-readiness-closeout.md`
 - **Data:** Fabricated records only.
 
@@ -178,3 +178,13 @@ Commands were run on the application source in this checkout and again from a cl
 - **Automated verification:** `bun test --isolate apps/api/src/tests apps/web/tests` passed with 13 tests and 177 expectations; `bun run typecheck` passed; `bun run --filter @equipo10/web build` completed the client and server builds; and `git diff --check` passed. The CSS guard covers the 1480px breakpoint, focus retention in both resize directions, and duplicate-layout suppression; browser resizing with a focused control was not available for direct verification.
 - **Visible post-fix check:** The same visible local browser showed Source profiles in card layout; the screenshot showed the complete `Link to role` button, and the accessibility tree exposed the action. The capture was shown inline and is not archived in Git. The browser surface did not provide a controlled viewport override, so the 375px, 1280px, and 1600px comparisons and same-width light/dark comparisons remain unverified.
 - **Data and behavior:** This CSS-only correction does not change API, SQLite, stage, review, or source-profile behavior. The walkthrough used fabricated records only.
+
+## Focused source-profile control after resize — 2026-12-15
+
+- **Starting point:** Branch `nv/profile-focus-reveal`, based on `origin/main` at `9f0d335` (PR #23 merge). Work stayed isolated from unrelated changes in the primary checkout.
+- **Finding:** With the Source profiles table visible at 1600 CSS pixels, the first keyboard-focused `Link to role` button remained at x=809–913 after resizing to 375 CSS pixels. The table stayed visible to preserve focus, but the focused action was outside the viewport.
+- **Fix:** On resize, if the active element is an `HTMLElement` inside `.profiles-table-box`, call `scrollIntoView({ block: 'nearest', inline: 'nearest' })`. This brings the existing focused control into the scroll area without moving focus or exposing a duplicate action.
+- **Automated verification:** `bun test --isolate apps/api/src/tests apps/web/tests` passed with 14 tests, 0 failures, and 180 assertions. The new regression focuses a profile action, dispatches a resize, and asserts the element keeps focus and receives the nearest-edge scroll options. `bun run typecheck`, `bun run --filter @equipo10/web build`, and `git diff --check` passed. The first sandboxed build attempt could not write Vike's transient config; the permitted rerun passed.
+- **Synthetic data setup:** `DATABASE_PATH=/private/tmp/nv-profile-focus-reveal-20261215.sqlite bun run --filter @equipo10/api db:setup` loaded 16 source profiles, 16 applications, and 4 reviews into an isolated local SQLite file.
+- **Visible browser verification:** Using the isolated app at `http://localhost:5173/` with fabricated records and dark system theme, resized with a focused `Link to role` action from 1600 CSS px to 375 CSS px. The control stayed focused and was visible at x=244–348; document width was 364 px, with no horizontal page overflow. The table remained available and the duplicate card layout stayed hidden while focus remained in the table. Resizing back to 1600 CSS px kept the same focused control visible at x=1369–1478. The browser accessibility tree exposed the action. No application, review, or source data was changed during this check.
+- **Evidence limits:** The browser showed captures inline; they are not archived in `docs/qa/evidence/`. This pass used the dark system theme. Light-theme comparison and platform screen-reader validation were not performed. The browser resizing test covered a focused table action, not a focused card action.

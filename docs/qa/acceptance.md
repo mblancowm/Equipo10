@@ -11,7 +11,7 @@ These criteria define the working training-MVP flow. Fixtures and tests must use
 - Candidate names are not stored in the source-profile model or returned by the API; the UI and search use the fabricated candidate ID.
 - Search uses the candidate ID and operational fields such as source, role, department, and unscored skills.
 - At narrow widths, profile details, review eligibility, and the available action remain readable without horizontal page scrolling.
-- Where the persistent sidebar and source-profile table would clip the `Link to role` action, use cards so the action remains visible. When resizing in either direction, keep whichever layout contains keyboard focus available and suppress the duplicate until focus leaves it.
+- Where the persistent sidebar and source-profile table would clip the `Link to role` action, use cards so the action remains visible. When resizing in either direction, keep whichever layout contains keyboard focus available, scroll a focused table control into view if the narrower viewport clips it, and suppress the duplicate until focus leaves it.
 
 ## Record stage and outcome separately
 
