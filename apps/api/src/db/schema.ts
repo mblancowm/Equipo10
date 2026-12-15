@@ -10,7 +10,6 @@ import {
 
 export const candidateProfiles = sqliteTable('candidate_profiles', {
   candidateId: text('candidate_id').primaryKey(),
-  displayName: text('display_name'),
   sourceChannel: text('source_channel').notNull(),
   skillsJson: text('skills_json'),
 })

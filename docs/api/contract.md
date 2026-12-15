@@ -28,7 +28,7 @@ All successful responses use `{ "data": ... }`; errors use `{ "error": { "code",
 
 ## Response details
 
-- A candidate profile contains `candidateId`, `sourceChannel`, optional `displayName`, and optional unscored `skills`. Display names in the training database must be fabricated; profiles without names display their IDs.
+- A candidate profile contains `candidateId`, `sourceChannel`, and optional unscored `skills`. Candidate names are not stored or returned; the UI identifies profiles by `candidateId`.
 - Application records include `applicationId`, `candidateId`, `role`, `department`, `stage`, chronological `stageHistory`, nullable `outcome`, and `updatedAt`.
 - Application list/detail responses also include `candidateProfile`, nullable `reuseReview`, and `reuseReviewEligible`.
 - Profile responses include all linked applications and their review state.

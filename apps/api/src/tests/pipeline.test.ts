@@ -43,8 +43,11 @@ test('loads the migrated synthetic profiles and rejects invalid requests', async
   const profiles = candidateProfilesResponseSchema.parse(response.body).data
   expect(profiles).toHaveLength(16)
   expect(profiles.find((profile) => profile.candidateId === 'candidate-sample-015')?.applications).toEqual([])
-  expect(profiles.find((profile) => profile.candidateId === 'candidate-sample-016')?.displayName).toBe('Javier G')
-  const search = await call('/candidate-profiles?q=Javier')
+  const profileWithoutName = profiles.find((profile) => profile.candidateId === 'candidate-sample-016')!
+  expect(profileWithoutName).not.toHaveProperty('displayName')
+  const profileColumns = sqlite.query('PRAGMA table_info(candidate_profiles)').all() as { name: string }[]
+  expect(profileColumns.map((column) => column.name)).not.toContain('display_name')
+  const search = await call('/candidate-profiles?q=candidate-sample-016')
   expect(candidateProfilesResponseSchema.parse(search.body).data.map((profile) => profile.candidateId)).toEqual(['candidate-sample-016'])
   expect((await call('/role-applications/application-sample-001', 'PATCH', { stage: 'Unknown stage' })).status).toBe(400)
   expect((await call('/candidate-profiles/candidate-sample-001/reuse-reviews', 'POST', { triggeringApplicationId: 'application-sample-001' })).status).toBe(409)
